@@ -80,7 +80,7 @@ const app = {
   connUI() { const e = $('conn'); if (e) { e.className = this.conn || 'connecting'; e.textContent = this.tr(this.conn || 'connecting'); } },
   topUI() {
     const T = this.tr, s = this.state, c = s.charts[s.active], opt = (v, t, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(T(t))}</option>`, quick = ['5m', '15m', '1h', '4h', '1d'];
-    $('top').innerHTML = `<span class="brand">Open Chart</span><button class="sym" data-a="symbol">${esc(c.symbol)} ⌕</button><span class="sep"></span>
+    $('top').innerHTML = `<span class="brand">Candlewise</span><button class="sym" data-a="symbol">${esc(c.symbol)} ⌕</button><span class="sep"></span>
       ${quick.map(t => `<button data-tf="${t}" class="${t === c.tf ? 'on' : ''}">${t}</button>`).join('')}
       <select data-s="tf" title="${esc(T('More timeframes'))}" aria-label="${esc(T('More timeframes'))}">${Object.keys(TF).map(t => `<option${t === c.tf ? ' selected' : ''}>${t}</option>`).join('')}</select>
       <select data-s="type" aria-label="Chart type">${CHART_TYPES.map(([v, t]) => opt(v, t, c.type)).join('')}</select><span class="sep"></span>
@@ -248,7 +248,7 @@ const app = {
   addAlert(symbol, price) { price = +price.toFixed(this.chart.prec); this.askNotify(); this.state.alerts.unshift({ id: uid(), symbol, price, on: true }); this.watchSubs(); this.sideUI(); this.save(); this.charts.forEach(c => c.redraw()); this.toast(`${this.tr('Alert set')}: ${symbol} ${price}`); },
   askNotify() { try { if (Notification.permission === 'default') Notification.requestPermission(); this.audio = this.audio || new AudioContext(); this.audio.resume(); } catch (e) {} },
   notify(s) {
-    this.toast('⏰ ' + s); try { if (Notification.permission === 'granted') new Notification('Open Chart', { body: s }); } catch (e) {}
+    this.toast('⏰ ' + s); try { if (Notification.permission === 'granted') new Notification('Candlewise', { body: s }); } catch (e) {}
     try { const a = this.audio || new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .8); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .8); } catch (e) {}
   },
   onSignal(c, s, r) { const g = r.signal, last = s.lastT; if (last == null || !s.alert) { Object.defineProperty(s, 'lastT', { value: g.t, writable: true, configurable: true, enumerable: false }); return; } if (g.t <= last) return; s.lastT = g.t; const k = [g.long && 'LONG', g.short && 'SHORT', g.exit && 'EXIT'].filter(Boolean); if (k.length) this.notify(`${r.title}: ${k.join(' / ')} · ${c.cfg.symbol} ${c.cfg.tf}`); },
@@ -366,7 +366,7 @@ const app = {
       const v = e.target.value; if (e.target === f) { let o = null; try { o = this.clean(JSON.parse(await f.files[0].text())); } catch (x) {} if (!o) return this.toast(T('That file is not a valid workspace.')); return this.confirm(T('Import workspace'), T('This replaces your current charts, scripts, drawings and alerts.'), T('Replace'), () => { this.state = o; while (this.charts.length) this.charts.pop().destroy(); this.undo = []; this.applyTheme(); this.build(); this.layout(); this.save(); }); }
       if (e.target.id === 'sb' || e.target.id === 'sn') { const x = +v; if (Number.isFinite(x) && x >= 0) this.setCfg(e.target.id === 'sb' ? { box: x } : { lines: clamp(Math.round(x) || 3, 1, 10) }); return; } if (e.target.id === 'sl') { s.lang = v; this.refreshText(); return this.settingsDlg(); } if (e.target.id === 'st') s.theme = v; if (e.target.id === 'su') s.up = v; if (e.target.id === 'sd') s.down = v; this.applyTheme(); this.renderPanel(); this.save();
     };
-    b.querySelector('[data-e]').onclick = () => this.download('open-chart-workspace.json', JSON.stringify(s, null, 1), 'application/json'); b.querySelector('[data-i]').onclick = () => f.click();
+    b.querySelector('[data-e]').onclick = () => this.download('candlewise-workspace.json', JSON.stringify(s, null, 1), 'application/json'); b.querySelector('[data-i]').onclick = () => f.click();
     b.querySelector('[data-c]').onclick = () => { const c = this.chart, d = c.d; this.download(`${c.cfg.symbol}-${c.cfg.tf}.csv`, 'time,open,high,low,close,volume\n' + d.t.map((t, i) => [new Date(t).toISOString(), d.o[i], d.h[i], d.l[i], d.c[i], d.v[i]].join(',')).join('\n'), 'text/csv'); };
   },
 };
