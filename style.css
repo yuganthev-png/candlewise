@@ -189,3 +189,28 @@ button.sort { background: none; padding: 0; font: inherit; color: inherit; font-
 
 .brand { display: inline-flex; align-items: center; gap: 6px; }
 .brand img { border-radius: 4px; }
+
+/* Analysis tab */
+.an { padding: 8px 10px 14px; }
+.an h4 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.an-head { display: flex; align-items: center; gap: 4px; }
+.an-head .grow { flex: 1; }
+.small { font-size: 11.5px; }
+.verdict { font-size: 22px; font-weight: 700; margin: 8px 0 6px; }
+.verdict.muted { color: var(--text); }
+.gauge { position: relative; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--down), var(--line) 50%, var(--up)); }
+.gauge i { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--bg); }
+.gl { display: flex; justify-content: space-between; font-size: 11.5px; margin: 4px 0 2px; }
+.chip { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 11px; line-height: 18px; background: var(--raise); white-space: nowrap; }
+.chip.up { background: color-mix(in srgb, var(--up) 18%, transparent); }
+.chip.down { background: color-mix(in srgb, var(--down) 18%, transparent); }
+.chip.pro { background: var(--accent); color: #fff; text-transform: none; letter-spacing: 0; }
+.arow { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.arow small { display: block; font-size: 11px; }
+.lv { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+.lv.now { border-block: 1px dashed var(--axis); margin: 2px 0; }
+.chk { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; cursor: pointer; }
+.ai-out { background: var(--raise); border-radius: 6px; padding: 4px 10px; margin-bottom: 6px; }
+.ai-out h5 { margin: 10px 0 4px; font-size: 13px; }
+.ai-out p, .ai-out ul { margin: 4px 0; }
+.ai-out ul { padding-left: 18px; }

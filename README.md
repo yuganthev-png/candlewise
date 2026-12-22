@@ -10,13 +10,13 @@
 
 ## Features
 
-- **Live charts** for Binance spot and USDT perpetual futures, with funding rate and mark price. 14 timeframes from 1 minute to 1 month.
+- **Live charts from Binance, Bybit and OKX**, spot and USDT perpetual futures, with funding rate and mark price. 14 timeframes from 1 minute to 1 month.
 - **9 chart types:** candles, hollow candles, Heikin Ashi, bars, line, area, Renko, range bars and line break.
 - **55+ indicators** with no limit on how many you add: RSI, MACD, Bollinger Bands, Supertrend, Ichimoku, VWAP, pivot points, ZigZag, auto support/resistance, squeeze, and more.
 - **Strategies and backtesting:** profit, drawdown, win rate, profit factor and Sharpe, with fees and slippage. Every trade is marked on the chart.
 - **Optimizer** that tests settings on the first 70% of history and checks them on the unseen last 30%.
 - **Write your own** indicators and strategies in JavaScript, with access to higher timeframes (`security('1d')`).
-- **Screener:** scan up to 200 coins with any indicator, then filter (`RSI < 30`) and sort.
+- **Auto analysis (free):** one tap reads trend, momentum, volatility, volume, support and resistance, candle patterns, RSI divergences and two higher timeframes, and gives an overall score. with any indicator, then filter (`RSI < 30`) and sort.
 - **Paper trading:** practise with 10,000 pretend USDT at live prices. Market, limit and stop orders, stop loss and take profit, leverage.
 - **Live order book** and recent trades.
 - **15 drawing tools:** trend lines, channels, pitchfork, Fibonacci retracement and extension, long/short position, brush and more. Each one can be recoloured, locked or hidden.
@@ -26,7 +26,7 @@
 
 ## How it works
 
-Candlewise is a static web page. Your browser downloads market data straight from Binance's public API, so there is no server, no sign-up and nothing to pay for. Your charts, scripts, drawings and paper trades are saved in your own browser; use **Settings → Export workspace** to back them up.
+Candlewise is a static web page. Your browser downloads market data straight from the public APIs of Binance, Bybit and OKX, so there is no server, no sign-up and nothing to pay for. Only the optional Pro AI analysis uses a small server (`worker/worker.js`, see [PRO-SETUP.md](PRO-SETUP.md)). Your charts, scripts, drawings and paper trades are saved in your own browser; use **Settings → Export workspace** to back them up.
 
 ## Script example
 
