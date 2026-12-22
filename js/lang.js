@@ -27,7 +27,7 @@ const SI = {
   'Save and add to chart': 'Save කරලා chart එකට දාන්න', 'Saved': 'Save කළා', 'This is a built-in script. Saving makes your own copy.': 'මේක built-in script එකක්. Save කළාම ඔයාගේම copy එකක් හැදෙනවා.', 'Error': 'දෝෂය', 'line': 'පේළිය',
   'Language': 'භාෂාව', 'Theme': 'තේමාව', 'Dark': 'අඳුරු', 'Light': 'එළිය', 'Rising colour': 'ඉහළ යන පාට', 'Falling colour': 'පහළ යන පාට', 'Log scale': 'Log scale', 'Volume': 'Volume', 'Volume profile': 'Volume profile',
   'Export workspace': 'සියල්ල backup කරන්න', 'Import workspace': 'Backup එකක් ගන්න', 'Export chart data (CSV)': 'Chart data CSV', 'Everything is stored only in this browser.': 'සියල්ල save වෙන්නේ මේ browser එකේ විතරයි.', 'That file is not a valid workspace.': 'ඒ file එක හරි backup එකක් නෙවෙයි.', 'This replaces your current charts, scripts, drawings and alerts.': 'දැන් තියෙන charts, scripts, drawings සහ alerts වෙනුවට මේක වැටෙනවා.', 'Replace': 'Replace කරන්න', 'Cancel': 'අවලංගු කරන්න', 'Could not save: browser storage is full.': 'Save කරන්න බැරි වුණා: browser storage පිරිලා.', 'Delete this script?': 'මේ script එක මකන්නද?', 'More timeframes': 'තවත් timeframes',
-  'Candlewise is free and open source (MIT). Market data from Binance. Not financial advice. Not affiliated with TradingView or Binance.': 'Candlewise නොමිලේ, open source (MIT). මිල දත්ත Binance එකෙන්. මේක මූල්‍ය උපදෙස් නෙවෙයි. TradingView හෝ Binance එක්ක සම්බන්ධයක් නෑ.',
+  'Candlewise is free and open source (MIT). Market data from Binance, Bybit and OKX. Not financial advice. Not affiliated with TradingView or any exchange.': 'Candlewise නොමිලේ, open source (MIT). මිල දත්ත Binance, Bybit සහ OKX වලින්. මේක මූල්‍ය උපදෙස් නෙවෙයි. TradingView හෝ කිසිම exchange එකක් එක්ක සම්බන්ධයක් නෑ.',
   // v2
   'Trade': 'Trade', 'Book': 'Order book', 'Objects': 'Drawings', 'Buy': 'ගන්න', 'Sell': 'විකුණන්න', 'Market': 'Market', 'Limit': 'Limit', 'Stop order': 'Stop', 'Price': 'මිල', 'Amount (USDT)': 'මුදල (USDT)', 'Stop loss %': 'Stop loss %', 'Take profit %': 'Take profit %',
   'Practice only: pretend money, real prices. Fee 0.1% per fill.': 'පුහුණුවට විතරයි: බොරු සල්ලි, ඇත්ත මිල. එක් fill එකකට ගාස්තුව 0.1%.', 'Positions': 'Positions', 'Open orders': 'විවෘත orders', 'History': 'ඉතිහාසය', 'Leverage': 'Leverage', 'Reset account': 'Account එක reset කරන්න',
@@ -61,3 +61,31 @@ const HELP = {
 <p><b>Trade:</b> <code>longWhen shortWhen exitLong exitShort(i => …)</code>, <code>risk({sl:3, tp:6, trail:0})</code></p>
 <p>භාෂාව JavaScript, Pine Script නෙවෙයි. <code>close[i+1]</code> වගේ අනාගත candles කියවන්න එපා: එතකොට test එක ඇත්තට වඩා හොඳට පේනවා.</p>`,
 };
+
+/* Auto analysis, exchanges and Pro */
+Object.assign(SI, {
+  'Analysis': 'විශ්ලේෂණය', 'Exchange': 'Exchange', 'Closed candles': 'වැසුණු candles', 'Score': 'ලකුණු',
+  'Strong bullish': 'ප්‍රබල ඉහළ ගමනක්', 'Bullish': 'ඉහළට', 'Neutral': 'මධ්‍යස්ථ', 'Bearish': 'පහළට', 'Strong bearish': 'ප්‍රබල පහළ ගමනක්',
+  'Trend': 'ප්‍රවණතාව (Trend)', 'Momentum': 'ගම්‍යතාව (Momentum)', 'Volatility': 'උච්චාවචනය (Volatility)', 'Volume': 'Volume',
+  'Weak trend / range': 'දුර්වල trend / range එකක්', 'Trending': 'Trend එකක් තියෙනවා', 'Strong trend': 'ප්‍රබල trend එකක්',
+  'Signals': 'සංඥා', 'Key levels': 'වැදගත් මිල මට්ටම්', 'touches': 'වතාවක් ස්පර්ශ', 'Price': 'මිල',
+  'No resistance found above': 'ඉහළින් resistance එකක් හමු නොවීය', 'No support found below': 'පහළින් support එකක් හමු නොවීය', 'Show levels on chart': 'මට්ටම් chart එකේ පෙන්වන්න',
+  'Higher timeframes': 'ඉහළ timeframes', 'None': 'නැත', 'Not enough candles to analyse': 'විශ්ලේෂණයට candles මදි',
+  'Price vs EMA 20': 'මිල සහ EMA 20', 'Price vs EMA 50': 'මිල සහ EMA 50', 'Price vs EMA 200': 'මිල සහ EMA 200', 'EMA 20 vs EMA 50': 'EMA 20 සහ EMA 50', 'EMA 50 vs EMA 200': 'EMA 50 සහ EMA 200',
+  'Golden cross zone': 'Golden cross කලාපය', 'Death cross zone': 'Death cross කලාපය', 'EMA 50 slope (10 bars)': 'EMA 50 බෑවුම (bars 10)', 'Market structure': 'වෙළඳපොළ ව්‍යුහය',
+  'Higher highs and higher lows': 'ඉහළ highs සහ ඉහළ lows', 'Lower highs and lower lows': 'පහළ highs සහ පහළ lows', 'Mixed swings (range)': 'මිශ්‍ර swings (range)',
+  'Overbought': 'අධික මිලදී ගැනීම් (Overbought)', 'Oversold': 'අධික විකිණීම් (Oversold)', 'Fresh bullish cross': 'අලුත් ඉහළ cross එකක්', 'Fresh bearish cross': 'අලුත් පහළ cross එකක්',
+  'MACD histogram': 'MACD histogram', 'Stochastic %K': 'Stochastic %K', 'Change, 10 bars': 'වෙනස, bars 10',
+  'ATR 14 (% of price)': 'ATR 14 (මිලෙන් %)', 'Bollinger %B': 'Bollinger %B', 'Above upper band': 'ඉහළ band එකට උඩින්', 'Below lower band': 'පහළ band එකට යටින්',
+  'Band width rank (120 bars)': 'Band පළල ශ්‍රේණිය (bars 120)', 'Squeeze: a big move often follows': 'Squeeze: බොහෝ විට ලොකු චලනයක් එනවා', 'Very wide: volatile': 'ඉතා පළලයි: උච්චාවචනය වැඩියි',
+  'Volume vs 20-bar average': 'Volume සහ bars 20 සාමාන්‍යය', 'Very high': 'ඉතා ඉහළ', 'High': 'ඉහළ', 'Low': 'අඩු',
+  'On-balance volume (20 bars)': 'On-balance volume (bars 20)', 'Confirms the price move': 'මිල චලනය තහවුරු කරනවා', 'Disagrees with price': 'මිලට එකඟ නැහැ',
+  'Doji (indecision)': 'Doji (අවිනිශ්චිතයි)', 'Hammer': 'Hammer', 'Shooting star': 'Shooting star', 'Bullish engulfing': 'Bullish engulfing', 'Bearish engulfing': 'Bearish engulfing',
+  'Morning star': 'Morning star', 'Evening star': 'Evening star', 'Three white soldiers': 'Three white soldiers', 'Three black crows': 'Three black crows',
+  'Bullish RSI divergence': 'Bullish RSI divergence', 'Bearish RSI divergence': 'Bearish RSI divergence',
+  'Automatic reading of indicators. It is not financial advice and cannot predict the future.': 'මේක indicators ස්වයංක්‍රීයව කියවීමක් විතරයි. මූල්‍ය උපදෙස් නෙවෙයි, අනාගතය කියන්නත් බෑ.',
+  'AI analysis': 'AI විශ්ලේෂණය', 'Get Pro': 'Pro ගන්න', 'Write AI analysis': 'AI විශ්ලේෂණය ලියන්න', 'Writing analysis…': 'විශ්ලේෂණය ලියමින්…', 'Licence': 'Licence', 'Left today': 'අද ඉතුරු',
+  'This takes about 30–60 seconds.': 'මේකට තත්පර 30–60ක් විතර යනවා.', 'How to buy Pro': 'Pro ගන්න හැටි', 'Licence key': 'Licence key එක', 'Active until': 'වලංගු දිනය',
+  'Remove key': 'Key එක ඉවත් කරන්න', 'Activate': 'සක්‍රිය කරන්න', 'Checking…': 'පරීක්ෂා කරමින්…', 'Pro is active': 'Pro සක්‍රියයි',
+  'Pro adds an AI-written analysis of the chart you are looking at: trend, key levels, scenarios and risks, in English or Sinhala.': 'Pro එකෙන් ඔයා බලන chart එකට AI එකක් ලියන විශ්ලේෂණයක් ලැබෙනවා: trend එක, වැදගත් මට්ටම්, සිදුවිය හැකි දේ සහ අවදානම්, සිංහලෙන් හෝ English වලින්.',
+});

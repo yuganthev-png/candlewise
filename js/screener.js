@@ -15,7 +15,7 @@ const Screener = {
   engine: null, rows: [], sortK: null, sortD: -1,
   ui(b) {
     const T = app.tr, s = app.state.scan, ind = [...app.state.scripts, ...BUILTINS].map(x => ({ id: x.id, ...scriptMeta(x.src) })).filter(x => x.kind === 'indicator' && x.id !== 'pivots' && !x.id.startsWith('mtf'));
-    b.innerHTML = `<div class="row"><label class="field">${esc(T('Market'))}<select data-k="market"><option value="spot"${s.market === 'spot' ? ' selected' : ''}>Spot USDT</option><option value="fut"${s.market === 'fut' ? ' selected' : ''}>Futures USDT</option></select></label>
+    b.innerHTML = `<div class="row"><label class="field">${esc(T('Exchange'))}<select data-k="ex">${EXCHANGES.map(([k, t]) => `<option value="${k}"${k === (s.ex || 'binance') ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="field">${esc(T('Market'))}<select data-k="market"><option value="spot"${s.market === 'spot' ? ' selected' : ''}>Spot USDT</option><option value="fut"${s.market === 'fut' ? ' selected' : ''}>Futures USDT</option></select></label>
       <label class="field">${esc(T('Coins'))}<select data-k="top">${[30, 60, 100, 200].map(k => `<option${k === s.top ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
       <label class="field">${esc(T('Timeframe'))}<select data-k="tf">${['15m', '1h', '4h', '1d', '1w'].map(k => `<option${k === s.tf ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
       <label class="field">${esc(T('Indicator'))}<select data-k="sid">${ind.map(x => `<option value="${esc(x.id)}"${x.id === s.sid ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
@@ -31,8 +31,7 @@ const Screener = {
     const T = app.tr, s = app.state.scan, src = app.source(s.sid), cnt = b.querySelector('.cnt'), run = b.querySelector('[data-run]'), stop = b.querySelector('[data-stop]');
     if (!src) return; this.engine = this.engine || new Engine(); this.cancel = false; run.disabled = true; stop.hidden = false; cnt.textContent = T('Loading…');
     try {
-      if (!app.symbols || Date.now() - app.symT > 6e4) { app.symbols = await Feed.symbols(); app.symT = Date.now(); }
-      const list = app.symbols.filter(x => x.m === s.market && x.quote.startsWith('USDT') && !STABLE.test(x.base)).slice(0, s.top), out = []; let done = 0, k = 0;
+      const list = (await Feed.symbols(s.ex || 'binance')).filter(x => x.m === s.market && x.quote.startsWith('USDT') && !STABLE.test(x.base)).slice(0, s.top), out = []; let done = 0, k = 0;
       this.rows = out; this.cols = null;
       const worker = async () => {
         while (k < list.length && !this.cancel) {

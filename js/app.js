@@ -10,7 +10,7 @@ const DEFAULTS = () => ({
   charts: [{ ...newChart('BTCUSDT'), scripts: [{ uid: uid(), sid: 'ma', params: {} }, { uid: uid(), sid: 'rsi', params: {} }] }, newChart('ETHUSDT'), newChart('SOLUSDT'), newChart('BNBUSDT')],
   watch: ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'LINKUSDT'], alerts: [], drawings: {}, scripts: [], draft: null,
   bt: { capital: 10000, fee: 0.1, slip: 0.05, size: 100, side: 'both', bars: 3000 }, magnet: false, drawColor: '#338ced', tab: null, side: innerWidth > 820, sideTab: 'watch',
-  paper: Paper.fresh(), scan: { market: 'spot', top: 60, tf: '1h', sid: 'scan', filter: '' }, layouts: [], templates: [],
+  paper: Paper.fresh(), scan: { ex: 'binance', market: 'spot', top: 60, tf: '1h', sid: 'scan', filter: '' }, layouts: [], templates: [],
 });
 const ICON = {
   cursor: '<path d="M5 3l10 7-5 1-2 5z"/>', trend: '<path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.5"/><circle cx="16" cy="4" r="1.5"/>', ray: '<path d="M4 16L18 2"/><circle cx="4" cy="16" r="1.5"/><circle cx="10" cy="10" r="1.5"/>',
@@ -36,7 +36,7 @@ const app = {
     const d = DEFAULTS(), pick = (v, list, def) => list.includes(v) ? v : def, str = v => typeof v === 'string', col = (v, def) => /^#[0-9a-f]{6}$/i.test(v) ? v : def, arr = v => Array.isArray(v) ? v : [];
     const num = (v, def, a, b) => Number.isFinite(v) ? clamp(v, a, b) : def, o = { ...d };
     o.lang = pick(s.lang, ['si', 'en'], d.lang); o.theme = pick(s.theme, ['dark', 'light'], 'dark'); o.up = col(s.up, d.up); o.down = col(s.down, d.down); o.drawColor = col(s.drawColor, d.drawColor);
-    o.layout = pick(s.layout, ['l1', 'l2', 'l2h', 'l4'], 'l1'); o.magnet = !!s.magnet; o.side = s.side !== false; o.sideTab = pick(s.sideTab, ['watch', 'alerts', 'trade', 'book', 'objects'], 'watch'); o.tab = pick(s.tab, ['test', 'opt', 'code', 'scan'], null);
+    o.layout = pick(s.layout, ['l1', 'l2', 'l2h', 'l4'], 'l1'); o.magnet = !!s.magnet; o.side = s.side !== false; o.sideTab = pick(s.sideTab, ['watch', 'analysis', 'alerts', 'trade', 'book', 'objects'], 'watch'); o.anLevels = !!s.anLevels; o.tab = pick(s.tab, ['test', 'opt', 'code', 'scan'], null);
     o.scripts = arr(s.scripts).filter(x => x && str(x.id) && str(x.src)).map(x => ({ id: x.id, src: x.src }));
     const chart = (x, c) => (!x || !str(x.symbol) || !TF[x.tf]) ? c : { id: uid(), symbol: x.symbol, tf: x.tf, type: pick(x.type, CHART_TYPES.map(t => t[0]), 'candles'), log: !!x.log, volume: x.volume !== false, profile: !!x.profile, box: num(x.box, 0, 0, 1e9), lines: num(x.lines, 3, 1, 10) | 0,
       compare: arr(x.compare).filter(z => z && str(z.symbol)).slice(0, 4).map((z, k) => ({ symbol: z.symbol, color: col(z.color, CMP_COLORS[k]) })),
@@ -45,7 +45,7 @@ const app = {
     o.charts = d.charts.map((c, i) => chart(s.charts[i], c));
     o.layouts = arr(s.layouts).filter(l => l && str(l.name) && Array.isArray(l.charts)).slice(0, 50).map(l => ({ name: l.name.slice(0, 60), layout: pick(l.layout, ['l1', 'l2', 'l2h', 'l4'], 'l1'), charts: d.charts.map((c, i) => chart(l.charts[i], c)) }));
     o.templates = arr(s.templates).filter(t => t && str(t.name) && Array.isArray(t.scripts)).slice(0, 50).map(t => ({ name: t.name.slice(0, 60), scripts: t.scripts.filter(z => z && str(z.sid)).map(z => ({ sid: z.sid, params: z.params && typeof z.params === 'object' ? z.params : {} })) }));
-    const sc = s.scan || {}; o.scan = { market: pick(sc.market, ['spot', 'fut'], 'spot'), top: pick(sc.top, [30, 60, 100, 200], 60), tf: pick(sc.tf, ['15m', '1h', '4h', '1d', '1w'], '1h'), sid: str(sc.sid) ? sc.sid : 'scan', filter: str(sc.filter) ? sc.filter.slice(0, 60) : '' };
+    const sc = s.scan || {}; o.scan = { ex: pick(sc.ex, EXCHANGES.map(e => e[0]), 'binance'), market: pick(sc.market, ['spot', 'fut'], 'spot'), top: pick(sc.top, [30, 60, 100, 200], 60), tf: pick(sc.tf, ['15m', '1h', '4h', '1d', '1w'], '1h'), sid: str(sc.sid) ? sc.sid : 'scan', filter: str(sc.filter) ? sc.filter.slice(0, 60) : '' };
     const pp = s.paper || {}, fin = (v, def) => Number.isFinite(v) ? v : def;
     o.paper = { cash: fin(pp.cash, 10000), start: num(pp.start, 10000, 1, 1e12), lev: pick(pp.lev, [1, 2, 3, 5, 10], 1), realized: fin(pp.realized, 0), pos: {},
       orders: arr(pp.orders).filter(x => x && str(x.sym) && Number.isFinite(x.q) && x.price > 0 && ['limit', 'stop'].includes(x.type)).map(x => ({ id: uid(), sym: x.sym, q: x.q, price: x.price, type: x.type, reduce: !!x.reduce, oco: str(x.oco) ? x.oco : undefined, why: str(x.why) ? x.why : undefined })),
@@ -111,7 +111,7 @@ const app = {
     l.push({ symbol: sym, color: CMP_COLORS.find(k => !l.some(x => x.color === k)) || CMP_COLORS[0] }); c.loadCompare(); this.save();
   },
   removeCompare(c, sym) { c.cfg.compare = c.cfg.compare.filter(x => x.symbol !== sym); c.loadCompare(); c.redraw(); this.save(); },
-  chartLines(sym) { const T = this.tr; return [...this.state.alerts.filter(a => a.on && a.symbol === sym).map(a => ({ price: a.price, color: 'warn', dash: true, text: '⏰ ' + a.price })), ...Paper.lines(sym)]; },
+  chartLines(sym) { const T = this.tr; return [...this.state.alerts.filter(a => a.on && a.symbol === sym).map(a => ({ price: a.price, color: 'warn', dash: true, text: '⏰ ' + a.price })), ...Paper.lines(sym), ...Analysis.lines(sym)]; },
   setSymbol(s) { if (this.chart.cfg.symbol !== s) this.setCfg({ symbol: s }, true); },
   layout() {
     const n = { l1: 1, l2: 2, l2h: 2, l4: 4 }[this.state.layout]; $('grid').className = this.state.layout; this.stopPlay();
@@ -173,16 +173,22 @@ const app = {
     this.toast(err || `${this.tr(dir > 0 ? 'Buy' : 'Sell')} ${type} ${sym} @ ${price}: ${this.tr('Order placed')} (${amt} USDT)`); this.watchSubs(); this.save(); this.sideUI(); this.charts.forEach(c => c.redraw());
   },
   async symbolDlg(q = '', compare = false) {
-    const T = this.tr, mk = this.mkt || 'all', b = this.dialog(T(compare ? 'Compare with' : 'Search coins'), `<input class="search" placeholder="BTC, ETH, SOL…" aria-label="${esc(T('Search'))}"><div class="seg small mk">${[['all', 'All'], ['spot', 'Spot'], ['fut', 'Futures']].map(([k, t]) => `<button data-mk="${k}" class="${k === mk ? 'on' : ''}">${esc(T(t))}</button>`).join('')}</div><div class="list">${esc(T('Loading…'))}</div>`), inp = b.querySelector('input'), list = b.querySelector('.list'); inp.value = q; inp.focus();
+    const T = this.tr, mk = this.mkt || 'all', ex = this.exch = this.exch || exOf(this.chart ? this.chart.cfg.symbol : ''), b = this.dialog(T(compare ? 'Compare with' : 'Search coins'), `<input class="search" placeholder="BTC, ETH, SOL…" aria-label="${esc(T('Search'))}"><div class="row" style="gap:8px;margin:6px 0"><div class="seg small exs">${EXCHANGES.map(([k, t]) => `<button data-ex="${k}" class="${k === ex ? 'on' : ''}">${esc(t)}</button>`).join('')}</div><div class="seg small mk">${[['all', 'All'], ['spot', 'Spot'], ['fut', 'Futures']].map(([k, t]) => `<button data-mk="${k}" class="${k === mk ? 'on' : ''}">${esc(T(t))}</button>`).join('')}</div></div><div class="list">${esc(T('Loading…'))}</div>`), inp = b.querySelector('input'), list = b.querySelector('.list'); inp.value = q; inp.focus();
     let first = null;
     const show = () => {
-      if (!this.symbols) return; const m = this.mkt || 'all', s = inp.value.trim().toUpperCase().replace('/', '').replace(/\.P$/, ''), r = this.symbols.filter(x => (m === 'all' || x.m === m) && x.s.includes(s)); if (s) r.sort((a, z) => (z.base === s) - (a.base === s) || z.s.startsWith(s) - a.s.startsWith(s)); first = r[0];
+      if (!this.symbols) return; const m = this.mkt || 'all', s = inp.value.trim().toUpperCase().replace('/', '').replace(/^[A-Z]+:/, '').replace(/\.P$/, ''), r = this.symbols.filter(x => (m === 'all' || x.m === m) && rawSym(x.s).includes(s)); if (s) r.sort((a, z) => (z.base === s) - (a.base === s) || rawSym(z.s).startsWith(s) - rawSym(a.s).startsWith(s)); first = r[0];
       list.innerHTML = r.slice(0, 80).map(x => { const c = (x.p / x.o - 1) * 100, w = this.state.watch.includes(x.s); return `<div class="item"><button data-s="${esc(x.s)}"><b>${esc(x.base)}</b><span class="muted">${esc(x.quote)}</span><span class="grow"></span><span>${x.p}</span><span class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '+' : ''}${c.toFixed(2)}%</span><span class="muted">${compact(x.v)}</span></button><button data-w="${esc(x.s)}" title="${esc(T('Add to watchlist'))}" aria-label="${esc(T('Add to watchlist'))}">${w ? '★' : '☆'}</button></div>`; }).join('') || `<p class="empty">${esc(T('No matches'))}</p>`;
     };
     const go = s => { $('dlg').close(); compare ? this.addCompare(s) : this.setSymbol(s); }; inp.oninput = show; inp.onkeydown = e => { if (e.key === 'Enter' && first) go(first.s); };
     b.querySelector('.mk').onclick = e => { const x = e.target.closest('[data-mk]'); if (!x) return; this.mkt = x.dataset.mk; b.querySelectorAll('[data-mk]').forEach(y => y.classList.toggle('on', y === x)); show(); };
+    const load = async () => {
+      const want = this.exch; this.symbols = null; list.textContent = T('Loading…');
+      try { const v = await Feed.symbols(want); if (want === this.exch) this.symbols = v; } catch (e) { if (want === this.exch) list.textContent = T('Could not load data') + ': ' + e.message; return; }
+      if (list.isConnected) show();
+    };
+    b.querySelector('.exs').onclick = e => { const x = e.target.closest('[data-ex]'); if (!x) return; this.exch = x.dataset.ex; b.querySelectorAll('[data-ex]').forEach(y => y.classList.toggle('on', y === x)); load(); };
     list.onclick = e => { const x = e.target.closest('button'); if (!x) return; if (x.dataset.s) go(x.dataset.s); else { this.toggleWatch(x.dataset.w); show(); } };
-    if (!this.symbols || Date.now() - this.symT > 6e4) { try { this.symbols = await Feed.symbols(); this.symT = Date.now(); } catch (e) { if (!this.symbols) { list.textContent = T('Could not load data') + ': ' + e.message; return; } } } if (list.isConnected) show();
+    load();
   },
   toggleWatch(s) { const w = this.state.watch, i = w.indexOf(s); i < 0 ? w.push(s) : w.splice(i, 1); this.sideUI(); this.watchSubs(); this.save(); },
   watchSubs() {
@@ -199,12 +205,13 @@ const app = {
   sideUI() {
     const s = this.state, T = this.tr, el = $('side'); el.hidden = !s.side; const tab = s.sideTab, cur = this.charts.length ? this.chart.cfg.symbol : null;
     if (tab !== 'book') Book.close();
-    const tabs = [['watch', 'Watchlist'], ['alerts', 'Alerts'], ['trade', 'Trade'], ['book', 'Book'], ['objects', 'Objects']];
+    const tabs = [['watch', 'Watchlist'], ['analysis', 'Analysis'], ['alerts', 'Alerts'], ['trade', 'Trade'], ['book', 'Book'], ['objects', 'Objects']];
     el.innerHTML = `<div class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${esc(T(t))}</button>`).join('')}<span class="grow"></span>${tab === 'watch' || tab === 'alerts' ? `<button data-add title="${esc(T(tab === 'watch' ? 'Search coins' : 'Add alert'))}" aria-label="${esc(T(tab === 'watch' ? 'Search coins' : 'Add alert'))}">＋</button>` : ''}</div><div class="body"></div>`;
     const body = el.querySelector('.body');
     el.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) { s.sideTab = b.dataset.tab; this.sideUI(); this.save(); } else if ('add' in b.dataset) tab === 'watch' ? this.symbolDlg() : this.alertDlg(); };
     if (!s.side || !cur) return;
     if (tab === 'trade') return Paper.ui(body);
+    if (tab === 'analysis') return Analysis.ui(body);
     if (tab === 'book') { if (Book.sym !== cur || !Book.offs) Book.open(body, cur); else { body.replaceWith(Book.el); Book.el.classList.add('body'); } return; }
     if (tab === 'objects') return this.objectsUI(body);
     body.innerHTML = tab === 'watch' ? s.watch.map(x => `<div class="wl${x === cur ? ' on' : ''}" data-s="${esc(x)}"><button>${esc(x)}</button><span class="num"></span><span class="num"></span><button class="x" title="${esc(T('Remove'))}" aria-label="${esc(T('Remove'))} ${esc(x)}">✕</button></div>`).join('')
@@ -362,7 +369,7 @@ const app = {
 
   // ---------- settings ----------
   settingsDlg() {
-    const T = this.tr, s = this.state, b = this.dialog(T('Settings'), `<div class="form"><label for="sl">${esc(T('Language'))}</label><select id="sl"><option value="si"${s.lang === 'si' ? ' selected' : ''}>සිංහල</option><option value="en"${s.lang === 'en' ? ' selected' : ''}>English</option></select><label for="st">${esc(T('Theme'))}</label><select id="st"><option value="dark"${s.theme === 'dark' ? ' selected' : ''}>${esc(T('Dark'))}</option><option value="light"${s.theme === 'light' ? ' selected' : ''}>${esc(T('Light'))}</option></select><label for="su">${esc(T('Rising colour'))}</label><input id="su" type="color" value="${s.up}"><label for="sd">${esc(T('Falling colour'))}</label><input id="sd" type="color" value="${s.down}"><label for="sb">${esc(T('Renko / range box size (0 = auto)'))}</label><input id="sb" type="number" min="0" step="any" value="${this.chart.cfg.box}"><label for="sn">${esc(T('Line break lines'))}</label><input id="sn" type="number" min="1" max="10" step="1" value="${this.chart.cfg.lines}"></div><p class="note">${esc(T('Everything is stored only in this browser.'))}</p><p class="note">${esc(T('Candlewise is free and open source (MIT). Market data from Binance. Not financial advice. Not affiliated with TradingView or Binance.'))} <a href="https://github.com/yuganthev-png/candlewise" target="_blank" rel="noopener">GitHub</a></p><div class="actions" style="justify-content:flex-start"><button class="quiet" data-e>${esc(T('Export workspace'))}</button><button class="quiet" data-i>${esc(T('Import workspace'))}</button><button class="quiet" data-c>${esc(T('Export chart data (CSV)'))}</button><input type="file" accept=".json,application/json" hidden></div>`), f = b.querySelector('[type=file]');
+    const T = this.tr, s = this.state, b = this.dialog(T('Settings'), `<div class="form"><label for="sl">${esc(T('Language'))}</label><select id="sl"><option value="si"${s.lang === 'si' ? ' selected' : ''}>සිංහල</option><option value="en"${s.lang === 'en' ? ' selected' : ''}>English</option></select><label for="st">${esc(T('Theme'))}</label><select id="st"><option value="dark"${s.theme === 'dark' ? ' selected' : ''}>${esc(T('Dark'))}</option><option value="light"${s.theme === 'light' ? ' selected' : ''}>${esc(T('Light'))}</option></select><label for="su">${esc(T('Rising colour'))}</label><input id="su" type="color" value="${s.up}"><label for="sd">${esc(T('Falling colour'))}</label><input id="sd" type="color" value="${s.down}"><label for="sb">${esc(T('Renko / range box size (0 = auto)'))}</label><input id="sb" type="number" min="0" step="any" value="${this.chart.cfg.box}"><label for="sn">${esc(T('Line break lines'))}</label><input id="sn" type="number" min="1" max="10" step="1" value="${this.chart.cfg.lines}"></div><p class="note">${esc(T('Everything is stored only in this browser.'))}</p><p class="note">${esc(T('Candlewise is free and open source (MIT). Market data from Binance, Bybit and OKX. Not financial advice. Not affiliated with TradingView or any exchange.'))} <a href="https://github.com/yuganthev-png/candlewise" target="_blank" rel="noopener">GitHub</a></p><div class="actions" style="justify-content:flex-start"><button class="quiet" data-e>${esc(T('Export workspace'))}</button><button class="quiet" data-i>${esc(T('Import workspace'))}</button><button class="quiet" data-c>${esc(T('Export chart data (CSV)'))}</button><input type="file" accept=".json,application/json" hidden></div>`), f = b.querySelector('[type=file]');
     b.onchange = async e => {
       const v = e.target.value; if (e.target === f) { let o = null; try { o = this.clean(JSON.parse(await f.files[0].text())); } catch (x) {} if (!o) return this.toast(T('That file is not a valid workspace.')); return this.confirm(T('Import workspace'), T('This replaces your current charts, scripts, drawings and alerts.'), T('Replace'), () => { this.state = o; while (this.charts.length) this.charts.pop().destroy(); this.undo = []; this.applyTheme(); this.build(); this.layout(); this.save(); }); }
       if (e.target.id === 'sb' || e.target.id === 'sn') { const x = +v; if (Number.isFinite(x) && x >= 0) this.setCfg(e.target.id === 'sb' ? { box: x } : { lines: clamp(Math.round(x) || 3, 1, 10) }); return; } if (e.target.id === 'sl') { s.lang = v; this.refreshText(); return this.settingsDlg(); } if (e.target.id === 'st') s.theme = v; if (e.target.id === 'su') s.up = v; if (e.target.id === 'sd') s.down = v; this.applyTheme(); this.renderPanel(); this.save();
