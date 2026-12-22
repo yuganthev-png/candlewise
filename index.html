@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="si" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Chart</title>
+<meta name="description" content="Free crypto charts with indicators, strategies, backtesting and bar replay.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: blob: 'unsafe-eval'; worker-src blob:; style-src 'self' file: 'unsafe-inline'; img-src data: blob:; connect-src https://data-api.binance.vision https://api.binance.com wss://data-stream.binance.vision wss://stream.binance.com:9443">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4 2v12M12 2v12' stroke='%23338ced'/><path d='M2 5h4v6H2zM10 4h4v5h-4z' fill='%23338ced'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top"></header>
+<nav id="tools" aria-label="Drawing tools"></nav>
+<main id="grid"></main>
+<aside id="side"></aside>
+<section id="panel"></section>
+<div id="replay" hidden></div>
+<div id="menu" role="menu" hidden></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<script src="js/engine.js"></script>
+<script src="js/scripts.js"></script>
+<script src="js/feed.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/lang.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
