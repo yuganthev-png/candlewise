@@ -141,3 +141,48 @@ dialog .search { width: 100%; padding: 8px 10px; margin-bottom: 8px; }
   .legend { right: 62px; }
 }
 @media (prefers-reduced-motion: no-preference) { button { transition: background .12s; } }
+
+/* ---- v2: side tabs, paper trading, order book, objects, screener ---- */
+#side { width: 292px; }
+#side .tabs { overflow-x: auto; scrollbar-width: none; }
+#side .tabs button { padding: 5px 7px; font-size: 12px; white-space: nowrap; }
+.seg { display: flex; gap: 2px; background: var(--raise); border-radius: 6px; padding: 2px; margin: 6px 0; }
+.seg button { flex: 1; padding: 6px; background: none; }
+.seg button.on { background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
+.seg button.on.buy { background: var(--up); color: #fff; box-shadow: none; }
+.seg button.on.sell { background: var(--down); color: #fff; box-shadow: none; }
+.seg.small button { padding: 4px; font-size: 12px; }
+.order { padding: 4px 4px 8px; border-bottom: 1px solid var(--line); }
+.order .field { margin-top: 6px; }
+.order .field input { width: 100%; }
+.order .row { flex-wrap: nowrap; gap: 8px; }
+.order .row .field { flex: 1; min-width: 0; }
+.order button.primary { width: 100%; margin-top: 10px; padding: 9px; color: #fff; border: 0; }
+.order button.primary.buy { background: var(--up); } .order button.primary.sell { background: var(--down); }
+.acct { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 6px 4px 8px; border-bottom: 1px solid var(--line); }
+.acct div { display: flex; flex-direction: column; } .acct span { color: var(--muted); font-size: 11px; } .acct b { font-variant-numeric: tabular-nums; }
+#side h3 { font-size: 12px; color: var(--muted); font-weight: 600; margin: 12px 4px 4px; text-transform: uppercase; letter-spacing: .04em; }
+.li { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 12px; font-variant-numeric: tabular-nums; }
+.li > button:first-child { background: none; text-align: left; padding: 0; min-width: 0; }
+.li > button:last-child, .li .btns button { padding: 3px 7px; font-size: 12px; }
+.li .num { text-align: right; }
+.li.obj { grid-template-columns: 1fr 0 auto; } .li.obj.on { background: var(--raise); }
+.li.obj u { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.li .btns { display: flex; gap: 2px; } .li .btns button { background: none; }
+.book { font-size: 12px; font-variant-numeric: tabular-nums; }
+.bh, .br { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 4px; padding: 2px 6px; }
+.bh { color: var(--muted); font-size: 11px; }
+.br span:nth-child(n+2), .bh span:nth-child(n+2) { text-align: right; }
+.book .br { position: relative; cursor: pointer; }
+.book .br::before { content: ''; position: absolute; inset: 0 0 0 auto; width: var(--w); opacity: .14; pointer-events: none; }
+.book .br.up::before { background: var(--up); } .book .br.down::before { background: var(--down); }
+.book .br.up span:first-child { color: var(--up); } .book .br.down span:first-child { color: var(--down); }
+.book .br:hover { background: var(--hover); }
+.spread { text-align: center; padding: 5px; color: var(--muted); border-block: 1px solid var(--line); margin: 2px 0; }
+.trades .br { padding: 1px 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.lg-main .fund:empty { display: none; }
+button.sort { background: none; padding: 0; font: inherit; color: inherit; font-weight: 600; }
+.sres table td:first-child { white-space: nowrap; }
+.sres tbody tr { cursor: pointer; } .sres tbody tr:hover { background: var(--hover); }
+#dlg h3 { font-size: 13px; margin: 14px 0 4px; }
+.mk { max-width: 280px; }
