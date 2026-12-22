@@ -113,6 +113,37 @@ function workerMain() {
         }
         return r;
       },
+      sum: (s, n) => win(s, n, (a, b) => { let x = 0; for (let i = a; i <= b; i++) x += s[i]; return x; }),
+      cum: s => { let x = 0; return s.map(v => v === v ? (x += v) : x); },
+      dema(s, n) { const a = ta.ema(s, n), b = ta.ema(a, n); return a.map((x, i) => 2 * x - b[i]); },
+      tema(s, n) { const a = ta.ema(s, n), b = ta.ema(a, n), c = ta.ema(b, n); return a.map((x, i) => 3 * x - 3 * b[i] + c[i]); },
+      alma(s, n, off = 0.85, sig = 6) { const m = off * (n - 1), sd = n / sig, w = Array.from({ length: n }, (_, k) => Math.exp(-((k - m) ** 2) / (2 * sd * sd))), ws = w.reduce((a, b) => a + b); return win(s, n, a => { let x = 0; for (let k = 0; k < n; k++) x += s[a + k] * w[k]; return x / ws; }); },
+      kama(s, n, fast = 2, slow = 30) {
+        const r = nan(s.length), f = 2 / (fast + 1), sl = 2 / (slow + 1);
+        for (let i = n; i < s.length; i++) {
+          let vol = 0; for (let k = i - n + 1; k <= i; k++) vol += Math.abs(s[k] - s[k - 1]);
+          const er = vol ? Math.abs(s[i] - s[i - n]) / vol : 0, sc = (er * (f - sl) + sl) ** 2, p = r[i - 1] === r[i - 1] ? r[i - 1] : s[i - 1];
+          r[i] = p + sc * (s[i] - p);
+        }
+        return r;
+      },
+      linreg: (s, n, off = 0) => win(s, n, (a, b) => { let sx = 0, sy = 0, sxy = 0, sxx = 0; for (let i = a; i <= b; i++) { const x = i - a; sx += x; sy += s[i]; sxy += x * s[i]; sxx += x * x; } const sl = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1), ic = (sy - sl * sx) / n; return ic + sl * (n - 1 - off); }),
+      mom: (s, n) => ta.change(s, n),
+      roc: (s, n) => { const r = nan(s.length); for (let i = n; i < s.length; i++) r[i] = 100 * (s[i] / s[i - n] - 1); return r; },
+      cmo(s, n) { const d = ta.change(s), u = ta.sum(d.map(x => x > 0 ? x : x === x ? 0 : NaN), n), w = ta.sum(d.map(x => x < 0 ? -x : x === x ? 0 : NaN), n); return u.map((x, i) => x + w[i] ? 100 * (x - w[i]) / (x + w[i]) : 0); },
+      aroon(n) {
+        const up = nan(N), down = nan(N);
+        for (let i = n; i < N; i++) { let hi = i, lo = i; for (let k = i - n; k <= i; k++) { if (H[k] >= H[hi]) hi = k; if (L[k] <= L[lo]) lo = k; } up[i] = 100 * (n - (i - hi)) / n; down[i] = 100 * (n - (i - lo)) / n; }
+        return { up, down };
+      },
+      ad() { let s = 0; return map(i => { const r = H[i] - L[i]; if (r) s += ((C[i] - L[i]) - (H[i] - C[i])) / r * V[i]; return s; }); },
+      cmf(n) { const mf = map(i => { const r = H[i] - L[i]; return r ? ((C[i] - L[i]) - (H[i] - C[i])) / r * V[i] : 0; }), a = ta.sum(mf, n), b = ta.sum(V, n); return a.map((x, i) => b[i] ? x / b[i] : 0); },
+      // Pivot found at bar i-r, reported on bar i once r bars to its right have closed (no look-ahead).
+      pivothigh(s, l, r) { const o = nan(s.length); for (let i = l + r; i < s.length; i++) { const c = i - r; let ok = true; for (let k = c - l; k <= c + r && ok; k++) if (k !== c && s[k] >= s[c] && (k > c || s[k] > s[c])) ok = false; if (ok) o[i] = s[c]; } return o; },
+      pivotlow(s, l, r) { const o = nan(s.length); for (let i = l + r; i < s.length; i++) { const c = i - r; let ok = true; for (let k = c - l; k <= c + r && ok; k++) if (k !== c && s[k] <= s[c] && (k > c || s[k] < s[c])) ok = false; if (ok) o[i] = s[c]; } return o; },
+      tsi(s, l, sh) { const m = ta.change(s), a = ta.ema(ta.ema(m, l), sh), b = ta.ema(ta.ema(m.map(Math.abs), l), sh); return a.map((x, i) => b[i] ? 100 * x / b[i] : NaN); },
+      vortex(n) { const p = map(i => i ? Math.abs(H[i] - L[i - 1]) : NaN), m = map(i => i ? Math.abs(L[i] - H[i - 1]) : NaN), t = ta.sum(ta.tr().map((x, i) => i ? x : NaN), n), a = ta.sum(p, n), b = ta.sum(m, n); return { plus: a.map((x, i) => x / t[i]), minus: b.map((x, i) => x / t[i]) }; },
+      correlation(a, b, n) { return win(a, n, (p, q) => { let ma = 0, mb = 0; for (let i = p; i <= q; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n; let c = 0, va = 0, vb = 0; for (let i = p; i <= q; i++) { c += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2; } return va && vb ? c / Math.sqrt(va * vb) : NaN; }); },
       crossover: (a, b) => { const g = typeof b === 'number' ? () => b : i => b[i]; return map(i => i && a[i] > g(i) && a[i - 1] <= g(i - 1) ? 1 : 0); },
       crossunder: (a, b) => { const g = typeof b === 'number' ? () => b : i => b[i]; return map(i => i && a[i] < g(i) && a[i - 1] >= g(i - 1) ? 1 : 0); },
     };
@@ -120,7 +151,7 @@ function workerMain() {
   }
 
   const HEAD = "'use strict';{"; // the block lets scripts reuse names such as n or time
-  const NAMES = ['open', 'high', 'low', 'close', 'volume', 'time', 'hl2', 'hlc3', 'ohlc4', 'ta', 'n', 'series', 'when', 'and', 'or', 'not', 'indicator', 'strategy', 'input', 'source', 'plot', 'fill', 'hline', 'mark', 'longWhen', 'shortWhen', 'exitLong', 'exitShort', 'risk', 'log'];
+  const NAMES = ['open', 'high', 'low', 'close', 'volume', 'time', 'hl2', 'hlc3', 'ohlc4', 'ta', 'n', 'series', 'when', 'and', 'or', 'not', 'indicator', 'strategy', 'input', 'source', 'plot', 'fill', 'hline', 'mark', 'longWhen', 'shortWhen', 'exitLong', 'exitShort', 'risk', 'log', 'security', 'line', 'label'];
   const compiled = new Map();
   function compile(src) {
     let f = compiled.get(src);
@@ -129,8 +160,8 @@ function workerMain() {
   }
 
   function evaluate(src, params, B) {
-    const N = B.close.length, ta = makeTA(B), out = { title: 'Script', kind: 'indicator', overlay: true, inputs: [], plots: [], fills: [], hlines: [], marks: [], logs: [] };
-    const sig = { long: null, short: null, exitLong: null, exitShort: null }, rk = { sl: 0, tp: 0, trail: 0 };
+    const N = B.close.length, ta = makeTA(B), out = { title: 'Script', kind: 'indicator', overlay: true, inputs: [], plots: [], fills: [], hlines: [], marks: [], logs: [], lines: [], labels: [], need: [] };
+    const sec = {}, sig = { long: null, short: null, exitLong: null, exitShort: null }, rk = { sl: 0, tp: 0, trail: 0 };
     const mk = f => { const r = nan(N); for (let i = 0; i < N; i++) r[i] = f(i); return r; };
     const toBool = c => { const r = new Uint8Array(N); for (let i = 0; i < N; i++) { const x = typeof c === 'function' ? c(i) : c[i]; r[i] = x && x === x ? 1 : 0; } return r; };
     const toNum = s => { if (typeof s === 'number') return new Float64Array(N).fill(s); if (typeof s === 'function') return mk(s); if (s && s.length === N) return Float64Array.from(s, x => x == null ? NaN : x); throw new Error('plot() needs a series with one value per bar'); };
@@ -163,6 +194,25 @@ function workerMain() {
       longWhen: add('long'), shortWhen: add('short'), exitLong: add('exitLong'), exitShort: add('exitShort'),
       risk: (o = {}) => { rk.sl = input('Stop loss %', o.sl || 0, { min: 0, max: 100, step: 0.1 }); rk.tp = input('Take profit %', o.tp || 0, { min: 0, step: 0.1 }); rk.trail = input('Trailing stop %', o.trail || 0, { min: 0, max: 100, step: 0.1 }); },
       log: (...a) => { if (out.logs.length < 50) out.logs.push(a.map(String).join(' ')); },
+      // Higher-timeframe bars. Each chart bar sees only the last higher-timeframe bar that had closed by then.
+      security: tf => {
+        tf = String(tf); if (sec[tf]) return sec[tf];
+        const h = B.htf && B.htf[tf], r = { open: nan(N), high: nan(N), low: nan(N), close: nan(N), volume: nan(N), time: nan(N) }, idx = new Int32Array(N).fill(-1);
+        // r.align(x) maps a series computed on the higher-timeframe bars (r.raw, with r.ta) onto chart bars
+        r.align = s => { const o = nan(N); for (let i = 0; i < N; i++) if (idx[i] >= 0) o[i] = s[idx[i]]; return o; };
+        if (!h) { if (!out.need.includes(tf)) out.need.push(tf); r.raw = { open: nan(0), high: nan(0), low: nan(0), close: nan(0), volume: nan(0), time: nan(0) }; r.ta = makeTA(r.raw); return sec[tf] = r; }
+        let k = -1; const M = h.time.length;
+        for (let i = 0; i < N; i++) {
+          const end = B.time[i] + B.ms;
+          while (k + 1 < M && (k + 2 < M ? h.time[k + 2] : h.time[k + 1] + h.ms) <= end) k++;
+          idx[i] = k;
+        }
+        for (const f of ['open', 'high', 'low', 'close', 'volume', 'time']) r[f] = r.align(h[f]);
+        r.raw = h; r.ta = makeTA(h);
+        return sec[tf] = r;
+      },
+      line: (i1, p1, i2, p2, o = {}) => { if (out.lines.length < 500) out.lines.push({ i1: +i1, p1: +p1, i2: +i2, p2: +p2, color: String(o.color || '#338ced'), width: +o.width || 1.5, dash: !!o.dash, extend: !!o.extend }); },
+      label: (i, p, text, o = {}) => { if (out.labels.length < 500) out.labels.push({ i: +i, p: +p, text: String(text), color: String(o.color || '#338ced'), pos: o.pos === 'below' ? 'below' : 'above' }); },
     };
     compile(src)(...NAMES.map(k => api[k]));
     return { out, sig, rk };
@@ -230,12 +280,16 @@ function workerMain() {
       if (m.bars) bars = m.bars;
       if (m.type === 'run') {
         const { out, sig, rk } = evaluate(m.src, m.params, bars);
+        if (out.need.length) { send({ id: m.id, ok: { need: out.need } }); return; }
         if (out.kind === 'strategy') {
           out.test = simulate(bars, sig, rk, m.cfg, 0, bars.close.length);
           const j = bars.close.length - 2; // last closed bar
           out.signal = j < 0 ? null : { t: bars.time[j], long: !!(sig.long && sig.long[j]), short: !!(sig.short && sig.short[j]), exit: !!((sig.exitLong && sig.exitLong[j]) || (sig.exitShort && sig.exitShort[j])) };
         }
         send({ id: m.id, ok: out });
+      } else if (m.type === 'last') { // screener: newest value of every plot
+        const { out } = evaluate(m.src, m.params, bars), k = bars.close.length - 1;
+        send({ id: m.id, ok: { title: out.title, need: out.need, cols: out.plots.map(q => ({ title: q.title, v: q.data[k - q.offset] })) } });
       } else if (m.type === 'optimize') {
         const N = bars.close.length, split = Math.floor(N * 0.7), rows = [];
         m.sets.forEach((p, q) => {

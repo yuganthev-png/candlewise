@@ -2,20 +2,25 @@
 'use strict';
 const $ = id => document.getElementById(id), KEY = 'openchart.v1';
 const uid = () => Math.random().toString(36).slice(2, 9);
-const newChart = (symbol, tf = '1h') => ({ id: uid(), symbol, tf, type: 'candles', log: false, volume: true, profile: false, scripts: [] });
+const newChart = (symbol, tf = '1h') => ({ id: uid(), symbol, tf, type: 'candles', log: false, volume: true, profile: false, scripts: [], compare: [], box: 0, lines: 3 });
+const CHART_TYPES = [['candles', 'Candles'], ['hollow', 'Hollow candles'], ['heikin', 'Heikin Ashi'], ['bars', 'Bars'], ['line', 'Line'], ['area', 'Area'], ['renko', 'Renko'], ['range', 'Range bars'], ['linebreak', 'Line break']];
+const CMP_COLORS = ['#e76624', '#00a888', '#d28e05', '#e24d8b'];
 const DEFAULTS = () => ({
   lang: 'si', theme: 'dark', up: '#0aa88a', down: '#eb6263', layout: 'l1', active: 0,
   charts: [{ ...newChart('BTCUSDT'), scripts: [{ uid: uid(), sid: 'ma', params: {} }, { uid: uid(), sid: 'rsi', params: {} }] }, newChart('ETHUSDT'), newChart('SOLUSDT'), newChart('BNBUSDT')],
   watch: ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'LINKUSDT'], alerts: [], drawings: {}, scripts: [], draft: null,
   bt: { capital: 10000, fee: 0.1, slip: 0.05, size: 100, side: 'both', bars: 3000 }, magnet: false, drawColor: '#338ced', tab: null, side: innerWidth > 820, sideTab: 'watch',
+  paper: Paper.fresh(), scan: { market: 'spot', top: 60, tf: '1h', sid: 'scan', filter: '' }, layouts: [], templates: [],
 });
 const ICON = {
   cursor: '<path d="M5 3l10 7-5 1-2 5z"/>', trend: '<path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.5"/><circle cx="16" cy="4" r="1.5"/>', ray: '<path d="M4 16L18 2"/><circle cx="4" cy="16" r="1.5"/><circle cx="10" cy="10" r="1.5"/>',
   hline: '<path d="M2 10h16"/><circle cx="10" cy="10" r="1.5"/>', vline: '<path d="M10 2v16"/><circle cx="10" cy="10" r="1.5"/>', rect: '<path d="M3 5h14v10H3z"/>', fib: '<path d="M3 4h14M3 9h14M3 12h14M3 16h14"/>',
   measure: '<path d="M10 3v14M6 7l4-4 4 4M6 13l4 4 4-4"/>', position: '<path d="M3 3h14v8H3zM3 11h14v6H3z"/><path d="M10 8V5M8.500 6.500L10 5l1.500 1.500"/>', text: '<path d="M4 5V4h12v1M10 4v12M8 16h4"/>',
+  xline: '<path d="M2 18L18 2"/><circle cx="7" cy="13" r="1.5"/><circle cx="13" cy="7" r="1.5"/>', arrow: '<path d="M4 16L15 5M9 5h6v6"/>', channel: '<path d="M2 12L12 4M8 18l10-8"/><circle cx="2" cy="12" r="1.2"/><circle cx="12" cy="4" r="1.2"/><circle cx="8" cy="18" r="1.2"/>',
+  pitchfork: '<path d="M3 17L10 10M10 10l7-7M6 6l8 8M10 10l4 4"/><circle cx="3" cy="17" r="1.5"/>', fibext: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14M2 17l4-6 3 3"/>', brush: '<path d="M3 15c3-1 3-6 6-6s2 5 5 4 3-6 3-6"/>',
   magnet: '<path d="M5 3v7a5 5 0 0010 0V3h-3v7a2 2 0 01-4 0V3zM5 6h3M12 6h3"/>', undo: '<path d="M7 4L3 8l4 4M3 8h8a5 5 0 010 9H8"/>', trash: '<path d="M3 5h14M8 5V3h4v2M5 5l1 12h8l1-12"/>',
 };
-const TOOLBAR = [['cursor', 'Cursor'], ['trend', 'Trend line'], ['ray', 'Ray'], ['hline', 'Horizontal line'], ['vline', 'Vertical line'], ['rect', 'Rectangle'], ['fib', 'Fibonacci'], ['measure', 'Measure'], ['position', 'Long / short position'], ['text', 'Text']];
+const TOOLBAR = [['cursor', 'Cursor'], ['trend', 'Trend line'], ['ray', 'Ray'], ['xline', 'Extended line'], ['arrow', 'Arrow'], ['hline', 'Horizontal line'], ['vline', 'Vertical line'], ['channel', 'Parallel channel'], ['pitchfork', 'Pitchfork'], ['rect', 'Rectangle'], ['fib', 'Fibonacci'], ['fibext', 'Fib extension'], ['measure', 'Measure'], ['position', 'Long / short position'], ['text', 'Text'], ['brush', 'Brush']];
 
 const app = {
   engine: new Engine(), opt: new Engine(), charts: [], tool: null, undo: [], prices: new Map(), syncT: null,
@@ -31,12 +36,24 @@ const app = {
     const d = DEFAULTS(), pick = (v, list, def) => list.includes(v) ? v : def, str = v => typeof v === 'string', col = (v, def) => /^#[0-9a-f]{6}$/i.test(v) ? v : def, arr = v => Array.isArray(v) ? v : [];
     const num = (v, def, a, b) => Number.isFinite(v) ? clamp(v, a, b) : def, o = { ...d };
     o.lang = pick(s.lang, ['si', 'en'], 'si'); o.theme = pick(s.theme, ['dark', 'light'], 'dark'); o.up = col(s.up, d.up); o.down = col(s.down, d.down); o.drawColor = col(s.drawColor, d.drawColor);
-    o.layout = pick(s.layout, ['l1', 'l2', 'l2h', 'l4'], 'l1'); o.magnet = !!s.magnet; o.side = s.side !== false; o.sideTab = pick(s.sideTab, ['watch', 'alerts'], 'watch'); o.tab = pick(s.tab, ['test', 'opt', 'code'], null);
+    o.layout = pick(s.layout, ['l1', 'l2', 'l2h', 'l4'], 'l1'); o.magnet = !!s.magnet; o.side = s.side !== false; o.sideTab = pick(s.sideTab, ['watch', 'alerts', 'trade', 'book', 'objects'], 'watch'); o.tab = pick(s.tab, ['test', 'opt', 'code', 'scan'], null);
     o.scripts = arr(s.scripts).filter(x => x && str(x.id) && str(x.src)).map(x => ({ id: x.id, src: x.src }));
-    o.charts = d.charts.map((c, i) => { const x = s.charts[i]; if (!x || !str(x.symbol) || !TF[x.tf]) return c; return { id: uid(), symbol: x.symbol, tf: x.tf, type: pick(x.type, ['candles', 'hollow', 'heikin', 'bars', 'line', 'area'], 'candles'), log: !!x.log, volume: x.volume !== false, profile: !!x.profile, scripts: arr(x.scripts).filter(z => z && str(z.sid)).map(z => ({ uid: uid(), sid: z.sid, params: z.params && typeof z.params === 'object' ? z.params : {}, h: num(z.h, 0.28, .1, 1.5), hidden: !!z.hidden, alert: !!z.alert })) }; });
+    const chart = (x, c) => (!x || !str(x.symbol) || !TF[x.tf]) ? c : { id: uid(), symbol: x.symbol, tf: x.tf, type: pick(x.type, CHART_TYPES.map(t => t[0]), 'candles'), log: !!x.log, volume: x.volume !== false, profile: !!x.profile, box: num(x.box, 0, 0, 1e9), lines: num(x.lines, 3, 1, 10) | 0,
+      compare: arr(x.compare).filter(z => z && str(z.symbol)).slice(0, 4).map((z, k) => ({ symbol: z.symbol, color: col(z.color, CMP_COLORS[k]) })),
+      scripts: arr(x.scripts).filter(z => z && str(z.sid)).map(z => ({ uid: uid(), sid: z.sid, params: z.params && typeof z.params === 'object' ? z.params : {}, h: num(z.h, 0.28, .1, 1.5), hidden: !!z.hidden, alert: !!z.alert })) };
+    this.cleanChart = chart;
+    o.charts = d.charts.map((c, i) => chart(s.charts[i], c));
+    o.layouts = arr(s.layouts).filter(l => l && str(l.name) && Array.isArray(l.charts)).slice(0, 50).map(l => ({ name: l.name.slice(0, 60), layout: pick(l.layout, ['l1', 'l2', 'l2h', 'l4'], 'l1'), charts: d.charts.map((c, i) => chart(l.charts[i], c)) }));
+    o.templates = arr(s.templates).filter(t => t && str(t.name) && Array.isArray(t.scripts)).slice(0, 50).map(t => ({ name: t.name.slice(0, 60), scripts: t.scripts.filter(z => z && str(z.sid)).map(z => ({ sid: z.sid, params: z.params && typeof z.params === 'object' ? z.params : {} })) }));
+    const sc = s.scan || {}; o.scan = { market: pick(sc.market, ['spot', 'fut'], 'spot'), top: pick(sc.top, [30, 60, 100, 200], 60), tf: pick(sc.tf, ['15m', '1h', '4h', '1d', '1w'], '1h'), sid: str(sc.sid) ? sc.sid : 'scan', filter: str(sc.filter) ? sc.filter.slice(0, 60) : '' };
+    const pp = s.paper || {}, fin = (v, def) => Number.isFinite(v) ? v : def;
+    o.paper = { cash: fin(pp.cash, 10000), start: num(pp.start, 10000, 1, 1e12), lev: pick(pp.lev, [1, 2, 3, 5, 10], 1), realized: fin(pp.realized, 0), pos: {},
+      orders: arr(pp.orders).filter(x => x && str(x.sym) && Number.isFinite(x.q) && x.price > 0 && ['limit', 'stop'].includes(x.type)).map(x => ({ id: uid(), sym: x.sym, q: x.q, price: x.price, type: x.type, reduce: !!x.reduce, oco: str(x.oco) ? x.oco : undefined, why: str(x.why) ? x.why : undefined })),
+      hist: arr(pp.hist).filter(h => h && str(h.sym) && Number.isFinite(h.q) && Number.isFinite(h.px)).slice(0, 200).map(h => ({ t: fin(h.t, 0), sym: h.sym, q: h.q, px: h.px, fee: fin(h.fee, 0), pnl: fin(h.pnl, 0), why: str(h.why) ? h.why : '' })) };
+    for (const k in pp.pos || {}) { const p = pp.pos[k]; if (k !== '__proto__' && p && Number.isFinite(p.qty) && p.qty && p.avg > 0) o.paper.pos[k] = { qty: p.qty, avg: p.avg, t: fin(p.t, 0) }; }
     o.active = num(s.active, 0, 0, 3) | 0; o.watch = arr(s.watch).filter(str); o.draft = s.draft && str(s.draft.src) ? { id: str(s.draft.id) ? s.draft.id : null, src: s.draft.src } : null;
     o.alerts = arr(s.alerts).filter(a => a && str(a.symbol) && a.price > 0).map(a => ({ id: uid(), symbol: a.symbol, price: +a.price, on: !!a.on }));
-    o.drawings = {}; for (const k in s.drawings || {}) o.drawings[k] = arr(s.drawings[k]).filter(g => g && TOOLS[g.type] && arr(g.pts).length >= (g.type === 'position' ? 3 : TOOLS[g.type]) && g.pts.every(p => p && Number.isFinite(p.t) && Number.isFinite(p.p))).map(g => ({ type: g.type, color: col(g.color, d.drawColor), text: String(g.text || ''), pts: g.pts.map(p => ({ t: p.t, p: p.p })) }));
+    o.drawings = {}; for (const k in s.drawings || {}) if (k !== '__proto__') o.drawings[k] = arr(s.drawings[k]).filter(g => g && Object.hasOwn(TOOLS, String(g.type)) && arr(g.pts).length >= (g.type === 'position' ? 3 : Math.max(TOOLS[g.type], g.type === 'brush' ? 2 : 1)) && g.pts.length <= 5000 && g.pts.every(p => p && Number.isFinite(p.t) && Number.isFinite(p.p))).map(g => ({ type: g.type, color: col(g.color, d.drawColor), text: String(g.text || '').slice(0, 200), width: num(g.width, 2, 1, 4), dash: !!g.dash, lock: !!g.lock, hidden: !!g.hidden, pts: g.pts.map(p => ({ t: p.t, p: p.p })) }));
     const b = s.bt || {}; o.bt = { capital: num(b.capital, 10000, 1, 1e12), fee: num(b.fee, .1, 0, 10), slip: num(b.slip, .05, 0, 10), size: num(b.size, 100, 1, 100), side: pick(b.side, ['both', 'long', 'short'], 'both'), bars: pick(b.bars, [1000, 3000, 5000, 10000, 20000], 3000) };
     return o;
   },
@@ -66,21 +83,34 @@ const app = {
     $('top').innerHTML = `<span class="brand">Open Chart</span><button class="sym" data-a="symbol">${esc(c.symbol)} ⌕</button><span class="sep"></span>
       ${quick.map(t => `<button data-tf="${t}" class="${t === c.tf ? 'on' : ''}">${t}</button>`).join('')}
       <select data-s="tf" title="${esc(T('More timeframes'))}" aria-label="${esc(T('More timeframes'))}">${Object.keys(TF).map(t => `<option${t === c.tf ? ' selected' : ''}>${t}</option>`).join('')}</select>
-      <select data-s="type" aria-label="Chart type">${[['candles', 'Candles'], ['hollow', 'Hollow candles'], ['heikin', 'Heikin Ashi'], ['bars', 'Bars'], ['line', 'Line'], ['area', 'Area']].map(([v, t]) => opt(v, t, c.type)).join('')}</select><span class="sep"></span>
-      <button data-a="indicators">ƒ ${esc(T('Indicators'))}</button><button data-a="strategies">⇅ ${esc(T('Strategies'))}</button><button data-a="replay">⏪ ${esc(T('Replay'))}</button><button data-a="alert">⏰ ${esc(T('Alert'))}</button><span class="sep"></span>
+      <select data-s="type" aria-label="Chart type">${CHART_TYPES.map(([v, t]) => opt(v, t, c.type)).join('')}</select><span class="sep"></span>
+      <button data-a="indicators">ƒ ${esc(T('Indicators'))}</button><button data-a="strategies">⇅ ${esc(T('Strategies'))}</button><button data-a="compare">± ${esc(T('Compare'))}</button><button data-a="replay">⏪ ${esc(T('Replay'))}</button><button data-a="alert">⏰ ${esc(T('Alert'))}</button><button data-a="layouts">⧉ ${esc(T('Layouts'))}</button><span class="sep"></span>
       <button data-t="volume" class="${c.volume ? 'on' : ''}">Vol</button><button data-t="profile" class="${c.profile ? 'on' : ''}" title="${esc(T('Volume profile'))}">VP</button><button data-t="log" class="${c.log ? 'on' : ''}" title="${esc(T('Log scale'))}">Log</button>
       <select data-s="layout" aria-label="Layout">${[['l1', '1 chart'], ['l2', '2 side by side'], ['l2h', '2 stacked'], ['l4', '4 charts']].map(([v, t]) => opt(v, t, s.layout)).join('')}</select>
       <span class="grow"></span><span id="conn"></span><button data-a="image">${esc(T('Image'))}</button><button data-a="lang">${s.lang === 'si' ? 'English' : 'සිංහල'}</button><button data-a="settings">⚙ ${esc(T('Settings'))}</button><button data-a="side" class="${s.side ? 'on' : ''}" title="${esc(T('Side panel'))}" aria-label="${esc(T('Side panel'))}">☰</button>`;
     $('top').onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.tf) return this.setCfg({ tf: d.tf }, true); if (d.t) return this.setCfg({ [d.t]: !this.chart.cfg[d.t] }, false);
-      ({ symbol: () => this.symbolDlg(), indicators: () => this.scriptDlg('indicator'), strategies: () => this.scriptDlg('strategy'), replay: () => this.startReplay(), alert: () => this.alertDlg(), image: () => this.image(), lang: () => { s.lang = s.lang === 'si' ? 'en' : 'si'; this.refreshText(); }, settings: () => this.settingsDlg(), side: () => { s.side = !s.side; this.sideUI(); this.topUI(); this.save(); } })[d.a]();
+      ({ symbol: () => this.symbolDlg(), compare: () => this.symbolDlg('', true), layouts: () => this.layoutsDlg(), indicators: () => this.scriptDlg('indicator'), strategies: () => this.scriptDlg('strategy'), replay: () => this.startReplay(), alert: () => this.alertDlg(), image: () => this.image(), lang: () => { s.lang = s.lang === 'si' ? 'en' : 'si'; this.refreshText(); }, settings: () => this.settingsDlg(), side: () => { s.side = !s.side; this.sideUI(); this.topUI(); this.save(); } })[d.a]();
     };
     $('top').onchange = e => { const k = e.target.dataset.s, v = e.target.value; if (k === 'layout') { s.layout = v; this.layout(); this.save(); } else if (k) this.setCfg({ [k]: v }, k === 'tf'); };
     this.connUI();
   },
   refreshText() { this.build(); this.charts.forEach(c => { c.legend(); this.onReplay(c); }); this.save(); },
-  setCfg(p, reload) { const c = this.chart; Object.assign(c.cfg, p); if (reload) c.load(); else { if ('log' in p) c.auto = true; c.redraw(); } this.topUI(); this.sideUI(); this.save(); },
+  setCfg(p, reload) {
+    const c = this.chart; Object.assign(c.cfg, p);
+    if (reload) { if ('symbol' in p) c.cfg.compare = c.cfg.compare.filter(x => x.symbol !== p.symbol); c.load(); }
+    else if ('type' in p || 'box' in p || 'lines' in p) c.retype();
+    else { if ('log' in p) c.auto = true; c.redraw(); }
+    this.topUI(); this.sideUI(); this.save();
+  },
+  addCompare(sym) {
+    const c = this.chart, l = c.cfg.compare; if (sym === c.cfg.symbol || l.some(x => x.symbol === sym)) return;
+    if (l.length >= 4) return this.toast(this.tr('Up to 4 symbols can be compared'));
+    l.push({ symbol: sym, color: CMP_COLORS.find(k => !l.some(x => x.color === k)) || CMP_COLORS[0] }); c.loadCompare(); this.save();
+  },
+  removeCompare(c, sym) { c.cfg.compare = c.cfg.compare.filter(x => x.symbol !== sym); c.loadCompare(); c.redraw(); this.save(); },
+  chartLines(sym) { const T = this.tr; return [...this.state.alerts.filter(a => a.on && a.symbol === sym).map(a => ({ price: a.price, color: 'warn', dash: true, text: '⏰ ' + a.price })), ...Paper.lines(sym)]; },
   setSymbol(s) { if (this.chart.cfg.symbol !== s) this.setCfg({ symbol: s }, true); },
   layout() {
     const n = { l1: 1, l2: 2, l2h: 2, l4: 4 }[this.state.layout]; $('grid').className = this.state.layout; this.stopPlay();
@@ -119,6 +149,9 @@ const app = {
   menu(c, x, y, price, g, t) {
     const T = this.tr, m = $('menu'), items = [];
     if (g) { items.push(['Delete drawing', () => this.removeDrawing(c)]); if (g.type === 'text') items.push(['Edit text', () => this.askText(g.text, s => { if (s) { this.pushUndo(c.cfg.symbol); g.text = s; this.changedDrawings(); } })]); }
+    if (g) items.push(['Drawing settings', () => this.drawingDlg(c, g)]);
+    const px = +price.toFixed(c.prec), last = Paper.price(c.cfg.symbol);
+    if (last) { const buyType = px < last ? 'limit' : 'stop', sellType = px > last ? 'limit' : 'stop'; items.push([`${T('Paper buy')} ${buyType} @ ${fmtP(px, c.prec)}`, () => this.paperAt(c.cfg.symbol, 1, buyType, px)], [`${T('Paper sell')} ${sellType} @ ${fmtP(px, c.prec)}`, () => this.paperAt(c.cfg.symbol, -1, sellType, px)]); }
     items.push([`${T('Alert at')} ${fmtP(price, c.prec)}`, () => this.addAlert(c.cfg.symbol, price)], ['Draw horizontal line here', () => { this.pushUndo(c.cfg.symbol); c.list.push({ type: 'hline', color: this.state.drawColor, pts: [{ t, p: price }] }); this.changedDrawings(); }], ['Replay from here', () => { this.stopPlay(); c.setReplay(Math.round(c.indexOf(t)) + 1); }], ['Reset view', () => c.reset()]);
     m.innerHTML = ''; for (const [l, f] of items) { const b = document.createElement('button'); b.textContent = T(l); b.role = 'menuitem'; b.onclick = () => { m.hidden = true; f(); }; m.append(b); }
     m.hidden = false; m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
@@ -134,38 +167,84 @@ const app = {
   image() { const c = this.chart, o = document.createElement('canvas'); c.cross = null; c.draw(); o.width = c.cv.width; o.height = c.cv.height; const x = o.getContext('2d'); x.drawImage(c.cv, 0, 0); x.scale(c.dpr, c.dpr); x.fillStyle = this.theme.text; x.font = '600 14px system-ui'; x.fillText(`${c.cfg.symbol}  ${c.cfg.tf}  ${fmtP(c.d.c[c.n - 1], c.prec)}`, 10, 20); o.toBlob(b => this.download(`${c.cfg.symbol}-${c.cfg.tf}.png`, b)); },
 
   // ---------- symbols, watchlist, alerts ----------
-  async symbolDlg(q = '') {
-    const T = this.tr, b = this.dialog(T('Search coins'), `<input class="search" placeholder="BTC, ETH, SOL…" aria-label="${esc(T('Search'))}"><div class="list">${esc(T('Loading…'))}</div>`), inp = b.querySelector('input'), list = b.querySelector('.list'); inp.value = q; inp.focus();
+  paperAt(sym, dir, type, price) {
+    const amt = +(Paper.lastAmt || 1000), err = Paper.place({ sym, q: dir * amt / price, type, price });
+    this.toast(err || `${this.tr(dir > 0 ? 'Buy' : 'Sell')} ${type} ${sym} @ ${price}: ${this.tr('Order placed')} (${amt} USDT)`); this.watchSubs(); this.save(); this.sideUI(); this.charts.forEach(c => c.redraw());
+  },
+  async symbolDlg(q = '', compare = false) {
+    const T = this.tr, mk = this.mkt || 'all', b = this.dialog(T(compare ? 'Compare with' : 'Search coins'), `<input class="search" placeholder="BTC, ETH, SOL…" aria-label="${esc(T('Search'))}"><div class="seg small mk">${[['all', 'All'], ['spot', 'Spot'], ['fut', 'Futures']].map(([k, t]) => `<button data-mk="${k}" class="${k === mk ? 'on' : ''}">${esc(T(t))}</button>`).join('')}</div><div class="list">${esc(T('Loading…'))}</div>`), inp = b.querySelector('input'), list = b.querySelector('.list'); inp.value = q; inp.focus();
     let first = null;
     const show = () => {
-      if (!this.symbols) return; const s = inp.value.trim().toUpperCase().replace('/', ''), r = this.symbols.filter(x => x.s.includes(s)); if (s) r.sort((a, z) => (z.base === s) - (a.base === s) || z.s.startsWith(s) - a.s.startsWith(s)); first = r[0];
+      if (!this.symbols) return; const m = this.mkt || 'all', s = inp.value.trim().toUpperCase().replace('/', '').replace(/\.P$/, ''), r = this.symbols.filter(x => (m === 'all' || x.m === m) && x.s.includes(s)); if (s) r.sort((a, z) => (z.base === s) - (a.base === s) || z.s.startsWith(s) - a.s.startsWith(s)); first = r[0];
       list.innerHTML = r.slice(0, 80).map(x => { const c = (x.p / x.o - 1) * 100, w = this.state.watch.includes(x.s); return `<div class="item"><button data-s="${esc(x.s)}"><b>${esc(x.base)}</b><span class="muted">${esc(x.quote)}</span><span class="grow"></span><span>${x.p}</span><span class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '+' : ''}${c.toFixed(2)}%</span><span class="muted">${compact(x.v)}</span></button><button data-w="${esc(x.s)}" title="${esc(T('Add to watchlist'))}" aria-label="${esc(T('Add to watchlist'))}">${w ? '★' : '☆'}</button></div>`; }).join('') || `<p class="empty">${esc(T('No matches'))}</p>`;
     };
-    const go = s => { $('dlg').close(); this.setSymbol(s); }; inp.oninput = show; inp.onkeydown = e => { if (e.key === 'Enter' && first) go(first.s); };
+    const go = s => { $('dlg').close(); compare ? this.addCompare(s) : this.setSymbol(s); }; inp.oninput = show; inp.onkeydown = e => { if (e.key === 'Enter' && first) go(first.s); };
+    b.querySelector('.mk').onclick = e => { const x = e.target.closest('[data-mk]'); if (!x) return; this.mkt = x.dataset.mk; b.querySelectorAll('[data-mk]').forEach(y => y.classList.toggle('on', y === x)); show(); };
     list.onclick = e => { const x = e.target.closest('button'); if (!x) return; if (x.dataset.s) go(x.dataset.s); else { this.toggleWatch(x.dataset.w); show(); } };
     if (!this.symbols || Date.now() - this.symT > 6e4) { try { this.symbols = await Feed.symbols(); this.symT = Date.now(); } catch (e) { if (!this.symbols) { list.textContent = T('Could not load data') + ': ' + e.message; return; } } } if (list.isConnected) show();
   },
   toggleWatch(s) { const w = this.state.watch, i = w.indexOf(s); i < 0 ? w.push(s) : w.splice(i, 1); this.sideUI(); this.watchSubs(); this.save(); },
   watchSubs() {
-    const want = new Set([...this.state.watch, ...this.state.alerts.filter(a => a.on).map(a => a.symbol)]); this.ws = this.ws || new Map();
+    const ps = this.state.paper, want = new Set([...this.state.watch, ...this.state.alerts.filter(a => a.on).map(a => a.symbol), ...Object.keys(ps.pos), ...ps.orders.map(o => o.sym), ...this.charts.map(c => c.cfg.symbol)]); this.ws = this.ws || new Map();
     for (const [s, off] of this.ws) if (!want.has(s)) { off(); this.ws.delete(s); }
-    for (const s of want) if (!this.ws.has(s)) this.ws.set(s, Feed.sub(s.toLowerCase() + '@miniTicker', m => this.price(s, +m.c, +m.o)));
+    for (const s of want) if (!this.ws.has(s)) this.ws.set(s, Feed.stream(s, 'miniTicker', m => this.price(s, +m.c, +m.o)));
   },
   price(s, p, o) {
-    const old = this.prices.get(s); this.prices.set(s, { p, o });
+    const old = this.prices.get(s); this.prices.set(s, { p, o }); Paper.onPrice(s, p);
     const el = [...$('side').querySelectorAll('.wl')].find(e => e.dataset.s === s); if (el) this.wlFill(el, p, o);
     if (old) for (const a of this.state.alerts) if (a.on && a.symbol === s && (old.p - a.price) * (p - a.price) <= 0) { a.on = false; this.notify(`${s}: ${this.tr('Reached')} ${a.price}`); this.sideUI(); this.save(); this.charts.forEach(c => c.redraw()); }
   },
   wlFill(el, p, o) { const c = (p / o - 1) * 100; el.children[1].textContent = p >= 1 ? p.toLocaleString('en-US', { maximumFractionDigits: 2 }) : p; el.children[2].textContent = (c >= 0 ? '+' : '') + c.toFixed(2) + '%'; el.children[2].className = 'num ' + (c >= 0 ? 'up' : 'down'); },
   sideUI() {
-    const s = this.state, T = this.tr, el = $('side'); el.hidden = !s.side; const w = s.sideTab === 'watch', cur = this.charts.length ? this.chart.cfg.symbol : null;
-    el.innerHTML = `<div class="tabs"><button data-tab="watch" class="${w ? 'on' : ''}">${esc(T('Watchlist'))}</button><button data-tab="alerts" class="${w ? '' : 'on'}">${esc(T('Alerts'))}</button><span class="grow"></span><button data-add title="${esc(T(w ? 'Search coins' : 'Add alert'))}" aria-label="${esc(T(w ? 'Search coins' : 'Add alert'))}">＋</button></div><div class="body">` +
-      (w ? s.watch.map(x => `<div class="wl${x === cur ? ' on' : ''}" data-s="${esc(x)}"><button>${esc(x)}</button><span class="num"></span><span class="num"></span><button class="x" title="${esc(T('Remove'))}" aria-label="${esc(T('Remove'))} ${esc(x)}">✕</button></div>`).join('')
-        : (s.alerts.length ? s.alerts.map(a => `<div class="al"><b>${esc(a.symbol)}</b><span class="num">${a.price}</span><button data-del="${a.id}" aria-label="${esc(T('Remove'))}">✕</button><span class="muted">${esc(T(a.on ? 'waiting' : 'done'))}</span></div>`).join('') : `<p class="empty">${esc(T('No alerts yet. Right-click the chart at a price to add one.'))}</p>`) + `<p class="empty">${esc(T('Alerts work while this page is open.'))}</p>`) + '</div>';
-    el.querySelectorAll('.wl').forEach(e => { const p = this.prices.get(e.dataset.s); if (p) this.wlFill(e, p.p, p.o); });
-    el.onclick = e => { const b = e.target.closest('button'), r = e.target.closest('.wl'); if (b && b.dataset.tab) { s.sideTab = b.dataset.tab; this.sideUI(); this.save(); } else if (b && 'add' in b.dataset) w ? this.symbolDlg() : this.alertDlg(); else if (b && b.dataset.del) { s.alerts = s.alerts.filter(a => a.id !== b.dataset.del); this.watchSubs(); this.sideUI(); this.save(); this.charts.forEach(c => c.redraw()); } else if (r) b && b.className === 'x' ? this.toggleWatch(r.dataset.s) : this.setSymbol(r.dataset.s); };
+    const s = this.state, T = this.tr, el = $('side'); el.hidden = !s.side; const tab = s.sideTab, cur = this.charts.length ? this.chart.cfg.symbol : null;
+    if (tab !== 'book') Book.close();
+    const tabs = [['watch', 'Watchlist'], ['alerts', 'Alerts'], ['trade', 'Trade'], ['book', 'Book'], ['objects', 'Objects']];
+    el.innerHTML = `<div class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${esc(T(t))}</button>`).join('')}<span class="grow"></span>${tab === 'watch' || tab === 'alerts' ? `<button data-add title="${esc(T(tab === 'watch' ? 'Search coins' : 'Add alert'))}" aria-label="${esc(T(tab === 'watch' ? 'Search coins' : 'Add alert'))}">＋</button>` : ''}</div><div class="body"></div>`;
+    const body = el.querySelector('.body');
+    el.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) { s.sideTab = b.dataset.tab; this.sideUI(); this.save(); } else if ('add' in b.dataset) tab === 'watch' ? this.symbolDlg() : this.alertDlg(); };
+    if (!s.side || !cur) return;
+    if (tab === 'trade') return Paper.ui(body);
+    if (tab === 'book') { if (Book.sym !== cur || !Book.offs) Book.open(body, cur); else { body.replaceWith(Book.el); Book.el.classList.add('body'); } return; }
+    if (tab === 'objects') return this.objectsUI(body);
+    body.innerHTML = tab === 'watch' ? s.watch.map(x => `<div class="wl${x === cur ? ' on' : ''}" data-s="${esc(x)}"><button>${esc(x)}</button><span class="num"></span><span class="num"></span><button class="x" title="${esc(T('Remove'))}" aria-label="${esc(T('Remove'))} ${esc(x)}">✕</button></div>`).join('')
+      : (s.alerts.length ? s.alerts.map(a => `<div class="al"><b>${esc(a.symbol)}</b><span class="num">${a.price}</span><button data-del="${a.id}" aria-label="${esc(T('Remove'))}">✕</button><span class="muted">${esc(T(a.on ? 'waiting' : 'done'))}</span></div>`).join('') : `<p class="empty">${esc(T('No alerts yet. Right-click the chart at a price to add one.'))}</p>`) + `<p class="empty">${esc(T('Alerts work while this page is open.'))}</p>`;
+    body.querySelectorAll('.wl').forEach(e => { const p = this.prices.get(e.dataset.s); if (p) this.wlFill(e, p.p, p.o); });
+    body.onclick = e => { const b = e.target.closest('button'), r = e.target.closest('.wl'); if (b && b.dataset.del) { s.alerts = s.alerts.filter(a => a.id !== b.dataset.del); this.watchSubs(); this.sideUI(); this.save(); this.charts.forEach(c => c.redraw()); } else if (r) b && b.className === 'x' ? this.toggleWatch(r.dataset.s) : this.setSymbol(r.dataset.s); };
   },
-  alertDlg() { const c = this.chart; if (!c.n) return; const T = this.tr, b = this.dialog(`${T('Alert')}: ${c.cfg.symbol}`, `<form><label class="field">${esc(T('Alert price'))}<input type="number" step="any" min="0" required></label><p class="note">${esc(T('Alerts work while this page is open.'))}</p><div class="actions"><button class="primary">${esc(T('Add alert'))}</button></div></form>`), i = b.querySelector('input'); i.value = c.d.c[c.d.c.length - 1]; i.select(); b.firstChild.onsubmit = e => { e.preventDefault(); if (+i.value > 0) { $('dlg').close(); this.addAlert(c.cfg.symbol, +i.value); } }; },
+  objectsUI(body) {
+    const T = this.tr, c = this.chart, L = c.list, name = g => T(({ trend: 'Trend line', ray: 'Ray', xline: 'Extended line', arrow: 'Arrow', hline: 'Horizontal line', vline: 'Vertical line', rect: 'Rectangle', channel: 'Parallel channel', pitchfork: 'Pitchfork', fib: 'Fibonacci', fibext: 'Fib extension', measure: 'Measure', position: 'Long / short position', text: 'Text', brush: 'Brush' })[g.type] || g.type);
+    body.innerHTML = `<p class="muted" style="margin:4px 0 8px">${esc(c.cfg.symbol)} · ${esc(T('Drawings'))} (${L.length})</p>` + (L.length ? L.map((g, k) => `<div class="li obj${g === c.sel ? ' on' : ''}" data-k="${k}"><button data-a="sel"><u style="background:${esc(g.color || this.theme.accent)}"></u> ${esc(name(g))}${g.type === 'text' ? ': ' + esc(g.text.slice(0, 20)) : g.type === 'hline' ? ' ' + fmtP(g.pts[0].p, c.prec) : ''}</button><span></span><span class="btns"><button data-a="hide" title="${esc(T('Show / hide'))}" aria-label="${esc(T('Show / hide'))}">${g.hidden ? '◌' : '◉'}</button><button data-a="lock" title="${esc(T('Lock'))}" aria-label="${esc(T('Lock'))}" class="${g.lock ? 'on' : ''}">${g.lock ? '🔒' : '🔓'}</button><button data-a="set" title="${esc(T('Settings'))}" aria-label="${esc(T('Settings'))}">⚙</button><button data-a="del" title="${esc(T('Delete'))}" aria-label="${esc(T('Delete'))}">✕</button></span></div>`).reverse().join('') : `<p class="empty">${esc(T('No drawings on this coin yet. Pick a tool on the left.'))}</p>`);
+    body.onclick = e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const g = L[+b.closest('[data-k]').dataset.k]; if (!g) return; const a = b.dataset.a;
+      if (a === 'sel') { c.sel = g; c.goTo(g.pts[0].t); } else if (a === 'set') return this.drawingDlg(c, g);
+      else { this.pushUndo(c.cfg.symbol); if (a === 'hide') g.hidden = !g.hidden; else if (a === 'lock') g.lock = !g.lock; else if (a === 'del') { this.state.drawings[c.cfg.symbol] = L.filter(x => x !== g); if (c.sel === g) c.sel = null; } this.changedDrawings(); }
+      this.objectsUI(body);
+    };
+  },
+  drawingDlg(c, g) {
+    const T = this.tr, b = this.dialog(T('Drawing settings'), `<div class="form"><label for="dc">${esc(T('Colour'))}</label><input id="dc" type="color" value="${esc(g.color || this.state.drawColor)}"><label for="dw">${esc(T('Line width'))}</label><select id="dw">${[1, 2, 3, 4].map(k => `<option${k === (g.width || 2) ? ' selected' : ''}>${k}</option>`).join('')}</select><label for="dd">${esc(T('Dashed'))}</label><input id="dd" type="checkbox"${g.dash ? ' checked' : ''}><label for="dl">${esc(T('Lock'))}</label><input id="dl" type="checkbox"${g.lock ? ' checked' : ''}><label for="dh">${esc(T('Hide'))}</label><input id="dh" type="checkbox"${g.hidden ? ' checked' : ''}>${g.type === 'text' ? `<label for="dt">${esc(T('Text'))}</label><input id="dt" maxlength="200" value="${esc(g.text)}">` : ''}</div><div class="actions"><button class="quiet" data-del>${esc(T('Delete drawing'))}</button><button class="primary" data-ok>${esc(T('Done'))}</button></div>`);
+    this.pushUndo(c.cfg.symbol);
+    b.oninput = b.onchange = e => { const t = e.target; if (t.id === 'dc') g.color = t.value; else if (t.id === 'dw') g.width = +t.value; else if (t.id === 'dd') g.dash = t.checked; else if (t.id === 'dl') g.lock = t.checked; else if (t.id === 'dh') g.hidden = t.checked; else if (t.id === 'dt' && t.value.trim()) g.text = t.value.trim(); this.changedDrawings(); if (this.state.sideTab === 'objects') this.sideUI(); };
+    b.querySelector('[data-ok]').onclick = () => $('dlg').close(); b.querySelector('[data-del]').onclick = () => { $('dlg').close(); c.sel = g; this.removeDrawing(c); if (this.state.sideTab === 'objects') this.sideUI(); };
+  },
+  layoutsDlg() {
+    const T = this.tr, s = this.state, c = this.chart, snap = () => JSON.parse(JSON.stringify(s.charts.map(x => ({ ...x, scripts: x.scripts.map(z => ({ sid: z.sid, params: z.params, h: z.h, hidden: z.hidden, alert: z.alert })) }))));
+    const b = this.dialog(T('Layouts and templates'), `<h3>${esc(T('Chart layouts'))}</h3><p class="note">${esc(T('Saves all charts: coins, timeframes, chart types, indicators and the grid.'))}</p><form class="row" data-f="l"><input class="search" name="n" maxlength="60" placeholder="${esc(T('Name, e.g. Morning scan'))}" required style="flex:1"><button class="primary">${esc(T('Save current'))}</button></form><div class="list" data-l="l">${s.layouts.map((l, k) => `<div class="item"><button data-load="${k}"><b>${esc(l.name)}</b><span class="grow"></span><span class="muted">${esc(l.charts.slice(0, { l1: 1, l2: 2, l2h: 2, l4: 4 }[l.layout]).map(x => x.symbol + ' ' + x.tf).join(' · '))}</span></button><button data-dl="${k}" aria-label="${esc(T('Delete'))}">✕</button></div>`).join('') || `<p class="empty">–</p>`}</div>
+      <h3>${esc(T('Indicator templates'))}</h3><p class="note">${esc(T('Saves the indicators on the active chart, with their settings, to add to any chart later.'))}</p><form class="row" data-f="t"><input class="search" name="n" maxlength="60" placeholder="${esc(T('Name, e.g. Trend set'))}" required style="flex:1"><button class="primary">${esc(T('Save current'))}</button></form><div class="list">${s.templates.map((t, k) => `<div class="item"><button data-apply="${k}"><b>${esc(t.name)}</b><span class="grow"></span><span class="muted">${esc(t.scripts.map(z => scriptMeta(this.source(z.sid) || '').title).join(', '))}</span></button><button data-dt="${k}" aria-label="${esc(T('Delete'))}">✕</button></div>`).join('') || `<p class="empty">–</p>`}</div>`);
+    b.onsubmit = e => {
+      e.preventDefault(); const f = e.target, n = f.n.value.trim(); if (!n) return;
+      if (f.dataset.f === 'l') { s.layouts = s.layouts.filter(l => l.name !== n); s.layouts.unshift({ name: n, layout: s.layout, charts: snap() }); }
+      else { const sc = c.cfg.scripts.filter(z => scriptMeta(this.source(z.sid) || '').kind === 'indicator').map(z => ({ sid: z.sid, params: { ...z.params } })); if (!sc.length) return this.toast(T('The active chart has no indicators.')); s.templates = s.templates.filter(t => t.name !== n); s.templates.unshift({ name: n, scripts: sc }); }
+      this.save(); this.toast(`${T('Saved')}: ${n}`); this.layoutsDlg();
+    };
+    b.onclick = e => {
+      const x = e.target.closest('button'); if (!x) return; const d = x.dataset;
+      if (d.load) { const l = s.layouts[+d.load]; $('dlg').close(); while (this.charts.length) this.charts.pop().destroy(); s.charts = l.charts.map((z, i) => this.cleanChart(JSON.parse(JSON.stringify(z)), newChart('BTCUSDT'))); s.layout = l.layout; s.active = 0; this.layout(); this.sideUI(); this.watchSubs(); this.save(); this.toast(`${T('Loaded')}: ${l.name}`); }
+      else if (d.apply) { const t = s.templates[+d.apply]; $('dlg').close(); const keepStrat = c.cfg.scripts.filter(z => scriptMeta(this.source(z.sid) || '').kind === 'strategy'); c.cfg.scripts = [...t.scripts.map(z => ({ uid: uid(), sid: z.sid, params: { ...z.params }, h: .28 })), ...keepStrat]; c.results.clear(); c.legend(); c.runAll(); this.save(); this.toast(`${T('Applied')}: ${t.name}`); }
+      else if (d.dl) { s.layouts.splice(+d.dl, 1); this.save(); this.layoutsDlg(); }
+      else if (d.dt) { s.templates.splice(+d.dt, 1); this.save(); this.layoutsDlg(); }
+    };
+  },  alertDlg() { const c = this.chart; if (!c.n) return; const T = this.tr, b = this.dialog(`${T('Alert')}: ${c.cfg.symbol}`, `<form><label class="field">${esc(T('Alert price'))}<input type="number" step="any" min="0" required></label><p class="note">${esc(T('Alerts work while this page is open.'))}</p><div class="actions"><button class="primary">${esc(T('Add alert'))}</button></div></form>`), i = b.querySelector('input'); i.value = c.d.c[c.d.c.length - 1]; i.select(); b.firstChild.onsubmit = e => { e.preventDefault(); if (+i.value > 0) { $('dlg').close(); this.addAlert(c.cfg.symbol, +i.value); } }; },
   addAlert(symbol, price) { price = +price.toFixed(this.chart.prec); this.askNotify(); this.state.alerts.unshift({ id: uid(), symbol, price, on: true }); this.watchSubs(); this.sideUI(); this.save(); this.charts.forEach(c => c.redraw()); this.toast(`${this.tr('Alert set')}: ${symbol} ${price}`); },
   askNotify() { try { if (Notification.permission === 'default') Notification.requestPermission(); this.audio = this.audio || new AudioContext(); this.audio.resume(); } catch (e) {} },
   notify(s) {
@@ -199,14 +278,14 @@ const app = {
   // ---------- bottom panel ----------
   openTab(t) { this.state.tab = t; this.panelUI(); this.save(); },
   panelUI() {
-    const T = this.tr, s = this.state; $('panel').innerHTML = `<div class="tabs">${[['test', 'Strategy tester'], ['opt', 'Optimizer'], ['code', 'Script editor']].map(([k, t]) => `<button data-tab="${k}" class="${s.tab === k ? 'on' : ''}">${esc(T(t))}</button>`).join('')}<span class="grow"></span>${s.tab ? `<button data-x aria-label="${esc(T('Close'))}">✕</button>` : ''}</div>${s.tab ? '<div class="body"></div>' : ''}`;
+    const T = this.tr, s = this.state; $('panel').innerHTML = `<div class="tabs">${[['test', 'Strategy tester'], ['opt', 'Optimizer'], ['scan', 'Screener'], ['code', 'Script editor']].map(([k, t]) => `<button data-tab="${k}" class="${s.tab === k ? 'on' : ''}">${esc(T(t))}</button>`).join('')}<span class="grow"></span>${s.tab ? `<button data-x aria-label="${esc(T('Close'))}">✕</button>` : ''}</div>${s.tab ? '<div class="body"></div>' : ''}`;
     $('panel').firstChild.onclick = e => { const b = e.target.closest('button'); if (!b) return; this.openTab('x' in b.dataset || b.dataset.tab === s.tab ? null : b.dataset.tab); }; this.renderPanel();
   },
-  renderPanel() { if (!this.charts.length) return; const t = this.state.tab; if (t === 'test') this.renderTest(true); else if (t === 'opt') this.renderOpt(); else if (t === 'code') this.renderCode(); },
+  renderPanel() { if (!this.charts.length) return; const t = this.state.tab; if (t === 'test') this.renderTest(true); else if (t === 'opt') this.renderOpt(); else if (t === 'code') this.renderCode(); else if (t === 'scan') { const b = $('panel').querySelector('.body'); if (b && !b.querySelector('.sres')) Screener.ui(b); } },
   strat() { const c = this.chart; if (!c) return null; for (const s of c.cfg.scripts) { const r = c.results.get(s.uid); if (scriptMeta(this.source(s.sid)).kind === 'strategy') return { c, s, r }; } return null; },
   noStrat(b) { const T = this.tr; b.innerHTML = `<p>${esc(T('Add a strategy to see how it would have performed.'))}</p><button class="primary">${esc(T('Choose a strategy'))}</button> <button class="quiet">${esc(T('Write my own'))}</button>`; const [x, y] = b.querySelectorAll('button'); x.onclick = () => this.scriptDlg('strategy'); y.onclick = () => this.edit(null, SCRIPT_TEMPLATE); },
   onResults(c) { if (c !== this.chart) return; if (this.state.tab === 'test') this.renderTest(); else if (this.state.tab === 'opt' && !$('panel').querySelector('.opt')) this.renderOpt(); },
-  onLoaded() { this.sideUI(); },
+  onLoaded(c) { if (c === this.chart && this.state.sideTab !== 'book') this.sideUI(); this.watchSubs(); },
   renderTest(full) {
     const b = $('panel').querySelector('.body'); if (this.state.tab !== 'test' || !b) return; const z = this.strat(), T = this.tr, bt = this.state.bt; if (!z) return this.noStrat(b);
     if (full || !b.querySelector('.res')) {
@@ -282,10 +361,10 @@ const app = {
 
   // ---------- settings ----------
   settingsDlg() {
-    const T = this.tr, s = this.state, b = this.dialog(T('Settings'), `<div class="form"><label for="sl">${esc(T('Language'))}</label><select id="sl"><option value="si"${s.lang === 'si' ? ' selected' : ''}>සිංහල</option><option value="en"${s.lang === 'en' ? ' selected' : ''}>English</option></select><label for="st">${esc(T('Theme'))}</label><select id="st"><option value="dark"${s.theme === 'dark' ? ' selected' : ''}>${esc(T('Dark'))}</option><option value="light"${s.theme === 'light' ? ' selected' : ''}>${esc(T('Light'))}</option></select><label for="su">${esc(T('Rising colour'))}</label><input id="su" type="color" value="${s.up}"><label for="sd">${esc(T('Falling colour'))}</label><input id="sd" type="color" value="${s.down}"></div><p class="note">${esc(T('Everything is stored only in this browser.'))}</p><div class="actions" style="justify-content:flex-start"><button class="quiet" data-e>${esc(T('Export workspace'))}</button><button class="quiet" data-i>${esc(T('Import workspace'))}</button><button class="quiet" data-c>${esc(T('Export chart data (CSV)'))}</button><input type="file" accept=".json,application/json" hidden></div>`), f = b.querySelector('[type=file]');
+    const T = this.tr, s = this.state, b = this.dialog(T('Settings'), `<div class="form"><label for="sl">${esc(T('Language'))}</label><select id="sl"><option value="si"${s.lang === 'si' ? ' selected' : ''}>සිංහල</option><option value="en"${s.lang === 'en' ? ' selected' : ''}>English</option></select><label for="st">${esc(T('Theme'))}</label><select id="st"><option value="dark"${s.theme === 'dark' ? ' selected' : ''}>${esc(T('Dark'))}</option><option value="light"${s.theme === 'light' ? ' selected' : ''}>${esc(T('Light'))}</option></select><label for="su">${esc(T('Rising colour'))}</label><input id="su" type="color" value="${s.up}"><label for="sd">${esc(T('Falling colour'))}</label><input id="sd" type="color" value="${s.down}"><label for="sb">${esc(T('Renko / range box size (0 = auto)'))}</label><input id="sb" type="number" min="0" step="any" value="${this.chart.cfg.box}"><label for="sn">${esc(T('Line break lines'))}</label><input id="sn" type="number" min="1" max="10" step="1" value="${this.chart.cfg.lines}"></div><p class="note">${esc(T('Everything is stored only in this browser.'))}</p><div class="actions" style="justify-content:flex-start"><button class="quiet" data-e>${esc(T('Export workspace'))}</button><button class="quiet" data-i>${esc(T('Import workspace'))}</button><button class="quiet" data-c>${esc(T('Export chart data (CSV)'))}</button><input type="file" accept=".json,application/json" hidden></div>`), f = b.querySelector('[type=file]');
     b.onchange = async e => {
       const v = e.target.value; if (e.target === f) { let o = null; try { o = this.clean(JSON.parse(await f.files[0].text())); } catch (x) {} if (!o) return this.toast(T('That file is not a valid workspace.')); return this.confirm(T('Import workspace'), T('This replaces your current charts, scripts, drawings and alerts.'), T('Replace'), () => { this.state = o; while (this.charts.length) this.charts.pop().destroy(); this.undo = []; this.applyTheme(); this.build(); this.layout(); this.save(); }); }
-      if (e.target.id === 'sl') { s.lang = v; this.refreshText(); return this.settingsDlg(); } if (e.target.id === 'st') s.theme = v; if (e.target.id === 'su') s.up = v; if (e.target.id === 'sd') s.down = v; this.applyTheme(); this.renderPanel(); this.save();
+      if (e.target.id === 'sb' || e.target.id === 'sn') { const x = +v; if (Number.isFinite(x) && x >= 0) this.setCfg(e.target.id === 'sb' ? { box: x } : { lines: clamp(Math.round(x) || 3, 1, 10) }); return; } if (e.target.id === 'sl') { s.lang = v; this.refreshText(); return this.settingsDlg(); } if (e.target.id === 'st') s.theme = v; if (e.target.id === 'su') s.up = v; if (e.target.id === 'sd') s.down = v; this.applyTheme(); this.renderPanel(); this.save();
     };
     b.querySelector('[data-e]').onclick = () => this.download('open-chart-workspace.json', JSON.stringify(s, null, 1), 'application/json'); b.querySelector('[data-i]').onclick = () => f.click();
     b.querySelector('[data-c]').onclick = () => { const c = this.chart, d = c.d; this.download(`${c.cfg.symbol}-${c.cfg.tf}.csv`, 'time,open,high,low,close,volume\n' + d.t.map((t, i) => [new Date(t).toISOString(), d.o[i], d.h[i], d.l[i], d.c[i], d.v[i]].join(',')).join('\n'), 'text/csv'); };
