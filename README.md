@@ -1,4 +1,4 @@
-# Open Chart
+# Candlewise
 
 Browser එකේම වැඩ කරන free crypto chart app එකක්. Account, API key, server, install කිසිවක් ඕන නෑ.
 
