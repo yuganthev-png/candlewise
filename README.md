@@ -1,42 +1,34 @@
-# Candlewise
+<p align="center"><img src="icon.svg" width="88" alt="Candlewise logo"></p>
 
-Browser එකේම වැඩ කරන free crypto chart app එකක්. Account, API key, server, install කිසිවක් ඕන නෑ.
+<h1 align="center">Candlewise</h1>
 
-## තියෙන දේවල්
+<p align="center"><b>Free crypto charts in your browser.</b> Indicators, strategy backtesting, a screener, paper trading and bar replay.<br>No account, no paywall, no install.</p>
 
-- Spot සහ Futures (perpetual) charts, funding rate සහ mark price
-- Chart වර්ග 9ක්: candles, hollow, Heikin Ashi, bars, line, area, Renko, range bars, line break
-- Indicators 55+ සහ strategies 6ක්, backtest සහ optimizer
-- Scripts වල වෙනත් timeframe එකක data: `security('1d')`
-- Paper trading: බොරු USDT 10,000කින් live මිලට buy/sell, stop loss / take profit
-- Live order book සහ recent trades
-- Screener: coins 200ක් දක්වා ඕන indicator එකකින් scan කරලා filter කරන්න
-- Coins 4ක් දක්වා එක chart එකේ සසඳන්න
-- Drawing tools 15ක්, drawing එකින් එක පාට / පළල / lock / hide
-- Chart layouts සහ indicator templates save කරන්න
+<p align="center"><a href="https://yuganthev-png.github.io/candlewise/"><b>Open Candlewise →</b></a></p>
 
-## භාවිත කරන හැටි
+![Candlewise chart with indicators, drawings and the paper trading panel](screenshot.png)
 
-`index.html` double-click කරන්න. Internet තියෙන්න ඕන (මිල ගණන් Binance public API එකෙන් එනවා).
+## Features
 
-## හැමෝටම දෙන හැටි
+- **Live charts** for Binance spot and USDT perpetual futures, with funding rate and mark price. 14 timeframes from 1 minute to 1 month.
+- **9 chart types:** candles, hollow candles, Heikin Ashi, bars, line, area, Renko, range bars and line break.
+- **55+ indicators** with no limit on how many you add: RSI, MACD, Bollinger Bands, Supertrend, Ichimoku, VWAP, pivot points, ZigZag, auto support/resistance, squeeze, and more.
+- **Strategies and backtesting:** profit, drawdown, win rate, profit factor and Sharpe, with fees and slippage. Every trade is marked on the chart.
+- **Optimizer** that tests settings on the first 70% of history and checks them on the unseen last 30%.
+- **Write your own** indicators and strategies in JavaScript, with access to higher timeframes (`security('1d')`).
+- **Screener:** scan up to 200 coins with any indicator, then filter (`RSI < 30`) and sort.
+- **Paper trading:** practise with 10,000 pretend USDT at live prices. Market, limit and stop orders, stop loss and take profit, leverage.
+- **Live order book** and recent trades.
+- **15 drawing tools:** trend lines, channels, pitchfork, Fibonacci retracement and extension, long/short position, brush and more. Each one can be recoloured, locked or hidden.
+- **Compare** up to 4 coins on one chart, **multi-chart layouts** (up to 4), saved layouts and indicator templates.
+- **Bar replay**, price alerts, volume profile, log scale, dark and light themes.
+- **Installs like an app** on phones and desktops. English and Sinhala (සිංහල).
 
-මේක static site එකක්. `index.html`, `style.css` සහ `js` folder එක GitHub Pages, Cloudflare Pages හෝ Netlify වගේ free host එකකට දැම්මම ඇති. Server එකක් හෝ database එකක් ඕන නෑ.
+## How it works
 
-## Files
+Candlewise is a static web page. Your browser downloads market data straight from Binance's public API, so there is no server, no sign-up and nothing to pay for. Your charts, scripts, drawings and paper trades are saved in your own browser; use **Settings → Export workspace** to back them up.
 
-| File | වැඩේ |
-|---|---|
-| `js/engine.js` | Script engine, ගණනය කිරීම් (`ta.*`), backtest |
-| `js/scripts.js` | Built-in indicators සහ strategies |
-| `js/chart.js` | Chart එක, drawings, replay |
-| `js/feed.js` | Binance spot සහ futures data |
-| `js/trade.js` | Paper trading සහ order book |
-| `js/screener.js` | Screener |
-| `js/app.js` | Toolbar, dialogs, alerts, tester, optimizer |
-| `js/lang.js` | සිංහල පරිවර්තන |
-
-## Script උදාහරණයක්
+## Script example
 
 ```js
 strategy('EMA + RSI');
@@ -48,14 +40,38 @@ exitLong(i => r[i] > 70);
 risk({sl: 3, tp: 6});
 ```
 
-## Shortcuts
+The script editor in the app has the full reference.
 
-අකුරක් type කරන්න: coin සොයන්න · `Del`: drawing මකන්න · `Ctrl+Z`: undo · `+` / `-`: zoom · `Ctrl+Enter`: script save
+## Run it yourself
+
+Download this repository and open `index.html`, or host the folder on any static host (GitHub Pages, Cloudflare Pages, Netlify). There is nothing to build.
+
+| File | What it does |
+|---|---|
+| `js/engine.js` | Script engine (runs in a Web Worker), indicator maths, backtester, optimizer |
+| `js/scripts.js` | Built-in indicators and strategies |
+| `js/chart.js` | Canvas chart, chart types, drawings, compare, replay |
+| `js/feed.js` | Binance spot and futures data |
+| `js/trade.js` | Paper trading and order book |
+| `js/screener.js` | Screener |
+| `js/app.js` | Toolbar, panels, dialogs, alerts, tester, optimizer |
+| `js/lang.js` | Sinhala translations |
 
 ## Limits
 
-- ඇඟවීම් වැඩ කරන්නේ page එක open කරලා තියෙනකොට විතරයි.
-- Settings, scripts සහ drawings save වෙන්නේ ඒ browser එකේ විතරයි. සැකසුම් එකෙන් backup කරගන්න පුළුවන්.
-- Script භාෂාව JavaScript. TradingView Pine Script කෙළින්ම වැඩ කරන්නේ නෑ.
-- Paper trading පුහුණුවට විතරයි. ඇත්ත exchange එකකට orders යන්නේ නෑ.
-- Backtest එකේ futures funding ගාස්තු ඇතුළත් නෑ. අතීත ප්‍රතිඵලවලින් අනාගතය කියන්න බෑ.
+- Crypto only, from Binance. Binance is not available in some countries (for example the US), and there the data may not load.
+- Alerts and paper orders work while the page is open.
+- Scripts are JavaScript; TradingView Pine Script does not run as is.
+- Backtests do not include futures funding costs. Past results do not predict future results.
+
+## සිංහලෙන්
+
+Candlewise කියන්නේ browser එකේම වැඩ කරන නොමිලේ crypto chart app එකක්. Account, API key, ගෙවීම් කිසිවක් ඕන නෑ. **⚙ Settings** එකෙන් භාෂාව සිංහල කරන්න පුළුවන්. Phone එකේ browser menu එකෙන් "Install app" / "Add to Home screen" තෝරලා app එකක් වගේ දාගන්නත් පුළුවන්.
+
+## Disclaimer
+
+Candlewise is for education and analysis. It is not financial advice. Paper trading uses pretend money and sends no orders to any exchange. Candlewise is not affiliated with TradingView or Binance.
+
+## License
+
+[MIT](LICENSE)

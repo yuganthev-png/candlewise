@@ -1,0 +1,16 @@
+{
+  "name": "Candlewise: free crypto charts",
+  "short_name": "Candlewise",
+  "description": "Free crypto charts with 55+ indicators, strategy backtesting, screener, paper trading and bar replay. No account needed.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12161a",
+  "theme_color": "#12161a",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
